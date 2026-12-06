@@ -1,0 +1,708 @@
+{
+  "_readme": "Verified-source list used by TruScan's source check. Add an entity or a domain here and push to GitHub; Render redeploys automatically. Only add domains you have confirmed on the organization's official website. 'domains' also match their subdomains (app.gcash.com). 'sender_ids' are SMS sender names matched ignoring case, spaces and punctuation. A sender name can be faked, so a verified sender is a supporting signal, not proof. 'brand_terms' catch look-alike domains such as gcash-verify.com; 'brand_substrings' do the same for very distinctive names; 'mention_terms' (default: brand_terms) decide when a message claims to be from that brand.",
+  "version": "2026-12-05",
+  "entities": [
+    {
+      "id": "gcash",
+      "name": "GCash",
+      "category": "e-wallet",
+      "domains": [
+        "gcash.com"
+      ],
+      "sender_ids": [
+        "GCash",
+        "G-Cash"
+      ],
+      "brand_terms": [
+        "gcash"
+      ],
+      "brand_substrings": [
+        "gcash"
+      ]
+    },
+    {
+      "id": "maya",
+      "name": "Maya",
+      "category": "e-wallet",
+      "domains": [
+        "maya.ph",
+        "mayabank.ph"
+      ],
+      "sender_ids": [
+        "Maya",
+        "PayMaya",
+        "Maya Bank"
+      ],
+      "brand_terms": [
+        "maya",
+        "paymaya",
+        "mayabank"
+      ],
+      "brand_substrings": [
+        "paymaya",
+        "mayabank"
+      ],
+      "mention_terms": [
+        "paymaya",
+        "mayabank",
+        "maya bank"
+      ]
+    },
+    {
+      "id": "bdo",
+      "name": "BDO",
+      "category": "bank",
+      "domains": [
+        "bdo.com.ph"
+      ],
+      "sender_ids": [
+        "BDO",
+        "BDO Unibank"
+      ],
+      "brand_terms": [
+        "bdo"
+      ],
+      "brand_substrings": []
+    },
+    {
+      "id": "bpi",
+      "name": "BPI",
+      "category": "bank",
+      "domains": [
+        "bpi.com.ph"
+      ],
+      "sender_ids": [
+        "BPI"
+      ],
+      "brand_terms": [
+        "bpi"
+      ],
+      "brand_substrings": []
+    },
+    {
+      "id": "metrobank",
+      "name": "Metrobank",
+      "category": "bank",
+      "domains": [
+        "metrobank.com.ph"
+      ],
+      "sender_ids": [
+        "Metrobank"
+      ],
+      "brand_terms": [
+        "metrobank"
+      ],
+      "brand_substrings": [
+        "metrobank"
+      ]
+    },
+    {
+      "id": "landbank",
+      "name": "Landbank",
+      "category": "bank",
+      "domains": [
+        "landbank.com"
+      ],
+      "sender_ids": [
+        "Landbank",
+        "LANDBANK"
+      ],
+      "brand_terms": [
+        "landbank"
+      ],
+      "brand_substrings": [
+        "landbank"
+      ]
+    },
+    {
+      "id": "unionbank",
+      "name": "UnionBank",
+      "category": "bank",
+      "domains": [
+        "unionbankph.com"
+      ],
+      "sender_ids": [
+        "UnionBank"
+      ],
+      "brand_terms": [
+        "unionbank"
+      ],
+      "brand_substrings": [
+        "unionbank"
+      ]
+    },
+    {
+      "id": "securitybank",
+      "name": "Security Bank",
+      "category": "bank",
+      "domains": [
+        "securitybank.com"
+      ],
+      "sender_ids": [
+        "Security Bank",
+        "SecurityBank"
+      ],
+      "brand_terms": [
+        "securitybank"
+      ],
+      "brand_substrings": [
+        "securitybank"
+      ],
+      "mention_terms": [
+        "security bank",
+        "securitybank"
+      ]
+    },
+    {
+      "id": "pnb",
+      "name": "PNB",
+      "category": "bank",
+      "domains": [
+        "pnb.com.ph"
+      ],
+      "sender_ids": [
+        "PNB"
+      ],
+      "brand_terms": [
+        "pnb"
+      ],
+      "brand_substrings": []
+    },
+    {
+      "id": "rcbc",
+      "name": "RCBC",
+      "category": "bank",
+      "domains": [
+        "rcbc.com"
+      ],
+      "sender_ids": [
+        "RCBC"
+      ],
+      "brand_terms": [
+        "rcbc"
+      ],
+      "brand_substrings": []
+    },
+    {
+      "id": "chinabank",
+      "name": "China Bank",
+      "category": "bank",
+      "domains": [
+        "chinabank.ph"
+      ],
+      "sender_ids": [
+        "China Bank",
+        "Chinabank"
+      ],
+      "brand_terms": [
+        "chinabank"
+      ],
+      "brand_substrings": [
+        "chinabank"
+      ],
+      "mention_terms": [
+        "china bank",
+        "chinabank"
+      ]
+    },
+    {
+      "id": "globe",
+      "name": "Globe",
+      "category": "telco",
+      "domains": [
+        "globe.com.ph"
+      ],
+      "sender_ids": [
+        "Globe",
+        "GlobeOne",
+        "Globe Telecom"
+      ],
+      "brand_terms": [
+        "globe",
+        "globeone"
+      ],
+      "brand_substrings": [],
+      "mention_terms": [
+        "globeone",
+        "globe telecom"
+      ]
+    },
+    {
+      "id": "smart",
+      "name": "Smart",
+      "category": "telco",
+      "domains": [
+        "smart.com.ph"
+      ],
+      "sender_ids": [
+        "Smart",
+        "TNT",
+        "Talk N Text"
+      ],
+      "brand_terms": [
+        "smart"
+      ],
+      "brand_substrings": [],
+      "mention_terms": [
+        "smart communications"
+      ]
+    },
+    {
+      "id": "pldt",
+      "name": "PLDT",
+      "category": "telco",
+      "domains": [
+        "pldt.com.ph"
+      ],
+      "sender_ids": [
+        "PLDT"
+      ],
+      "brand_terms": [
+        "pldt"
+      ],
+      "brand_substrings": []
+    },
+    {
+      "id": "dito",
+      "name": "DITO",
+      "category": "telco",
+      "domains": [
+        "dito.ph"
+      ],
+      "sender_ids": [
+        "DITO"
+      ],
+      "brand_terms": [
+        "dito"
+      ],
+      "brand_substrings": [],
+      "mention_terms": [
+        "dito telecommunity",
+        "dito telecom"
+      ]
+    },
+    {
+      "id": "lbc",
+      "name": "LBC",
+      "category": "courier",
+      "domains": [
+        "lbcexpress.com"
+      ],
+      "sender_ids": [
+        "LBC",
+        "LBC Express"
+      ],
+      "brand_terms": [
+        "lbc"
+      ],
+      "brand_substrings": []
+    },
+    {
+      "id": "jnt",
+      "name": "J&T Express",
+      "category": "courier",
+      "domains": [
+        "jtexpress.ph"
+      ],
+      "sender_ids": [
+        "J&T",
+        "JNT",
+        "J&T Express"
+      ],
+      "brand_terms": [
+        "jtexpress",
+        "jnt"
+      ],
+      "brand_substrings": [
+        "jtexpress"
+      ],
+      "mention_terms": [
+        "j&t",
+        "j&t express",
+        "jtexpress"
+      ]
+    },
+    {
+      "id": "flash",
+      "name": "Flash Express",
+      "category": "courier",
+      "domains": [
+        "flashexpress.ph"
+      ],
+      "sender_ids": [
+        "Flash Express",
+        "FlashExpress"
+      ],
+      "brand_terms": [
+        "flashexpress"
+      ],
+      "brand_substrings": [
+        "flashexpress"
+      ],
+      "mention_terms": [
+        "flash express",
+        "flashexpress"
+      ]
+    },
+    {
+      "id": "ninjavan",
+      "name": "Ninja Van",
+      "category": "courier",
+      "domains": [
+        "ninjavan.co"
+      ],
+      "sender_ids": [
+        "Ninja Van",
+        "NinjaVan"
+      ],
+      "brand_terms": [
+        "ninjavan"
+      ],
+      "brand_substrings": [
+        "ninjavan"
+      ],
+      "mention_terms": [
+        "ninja van",
+        "ninjavan"
+      ]
+    },
+    {
+      "id": "shopee",
+      "name": "Shopee",
+      "category": "online shop",
+      "domains": [
+        "shopee.ph"
+      ],
+      "sender_ids": [
+        "Shopee"
+      ],
+      "brand_terms": [
+        "shopee"
+      ],
+      "brand_substrings": [
+        "shopee"
+      ]
+    },
+    {
+      "id": "lazada",
+      "name": "Lazada",
+      "category": "online shop",
+      "domains": [
+        "lazada.com.ph"
+      ],
+      "sender_ids": [
+        "Lazada"
+      ],
+      "brand_terms": [
+        "lazada"
+      ],
+      "brand_substrings": [
+        "lazada"
+      ]
+    },
+    {
+      "id": "watsons",
+      "name": "Watsons",
+      "category": "retail",
+      "domains": [
+        "watsons.com.ph"
+      ],
+      "sender_ids": [
+        "Watsons",
+        "WatsonsPH",
+        "Watsons PH",
+        "Watsons Club"
+      ],
+      "brand_terms": [
+        "watsons"
+      ],
+      "brand_substrings": [
+        "watsons"
+      ]
+    },
+    {
+      "id": "landers",
+      "name": "Landers Superstore",
+      "category": "retail",
+      "domains": [],
+      "sender_ids": [
+        "Landers",
+        "Landers Superstore"
+      ],
+      "brand_terms": [
+        "landers"
+      ],
+      "brand_substrings": [],
+      "mention_terms": [
+        "landers superstore",
+        "landers"
+      ]
+    },
+    {
+      "id": "amazon",
+      "name": "Amazon",
+      "category": "online shop",
+      "domains": [
+        "amazon.com",
+        "amzn.to"
+      ],
+      "sender_ids": [
+        "Amazon"
+      ],
+      "brand_terms": [
+        "amazon"
+      ],
+      "brand_substrings": []
+    },
+    {
+      "id": "grab",
+      "name": "Grab",
+      "category": "app",
+      "domains": [
+        "grab.com"
+      ],
+      "sender_ids": [
+        "Grab",
+        "GrabPay"
+      ],
+      "brand_terms": [
+        "grab",
+        "grabpay",
+        "grabfood"
+      ],
+      "brand_substrings": [],
+      "mention_terms": [
+        "grabpay",
+        "grabfood",
+        "grab philippines"
+      ]
+    },
+    {
+      "id": "foodpanda",
+      "name": "foodpanda",
+      "category": "app",
+      "domains": [
+        "foodpanda.ph"
+      ],
+      "sender_ids": [
+        "foodpanda"
+      ],
+      "brand_terms": [
+        "foodpanda"
+      ],
+      "brand_substrings": [
+        "foodpanda"
+      ]
+    },
+    {
+      "id": "gov",
+      "name": "Philippine government (.gov.ph)",
+      "category": "government",
+      "domains": [
+        "gov.ph"
+      ],
+      "sender_ids": [
+        "SSS",
+        "PhilHealth",
+        "Pag-IBIG",
+        "BIR",
+        "LTO",
+        "DFA",
+        "PSA",
+        "NBI",
+        "CICC",
+        "BSP",
+        "DSWD",
+        "GSIS",
+        "DepEd"
+      ],
+      "brand_terms": [
+        "sss",
+        "philhealth",
+        "pagibig",
+        "bir",
+        "lto",
+        "dfa",
+        "psa",
+        "nbi",
+        "cicc",
+        "bsp",
+        "dswd",
+        "gsis",
+        "deped"
+      ],
+      "brand_substrings": [
+        "philhealth",
+        "pagibig"
+      ],
+      "mention_terms": [
+        "sss",
+        "philhealth",
+        "pag-ibig",
+        "pagibig",
+        "bir",
+        "lto",
+        "dfa",
+        "psa",
+        "nbi",
+        "cicc",
+        "bsp",
+        "dswd",
+        "gsis",
+        "deped"
+      ]
+    },
+    {
+      "id": "paypal",
+      "name": "PayPal",
+      "category": "payment",
+      "domains": [
+        "paypal.com"
+      ],
+      "sender_ids": [
+        "PayPal"
+      ],
+      "brand_terms": [
+        "paypal"
+      ],
+      "brand_substrings": [
+        "paypal"
+      ]
+    },
+    {
+      "id": "netflix",
+      "name": "Netflix",
+      "category": "app",
+      "domains": [
+        "netflix.com"
+      ],
+      "sender_ids": [
+        "Netflix"
+      ],
+      "brand_terms": [
+        "netflix"
+      ],
+      "brand_substrings": [
+        "netflix"
+      ]
+    },
+    {
+      "id": "meta",
+      "name": "Facebook / Meta",
+      "category": "social",
+      "domains": [
+        "facebook.com",
+        "fb.com",
+        "instagram.com",
+        "whatsapp.com",
+        "meta.com"
+      ],
+      "sender_ids": [
+        "Facebook",
+        "Meta",
+        "Instagram",
+        "WhatsApp"
+      ],
+      "brand_terms": [
+        "facebook",
+        "instagram",
+        "whatsapp"
+      ],
+      "brand_substrings": [
+        "facebook",
+        "instagram",
+        "whatsapp"
+      ]
+    },
+    {
+      "id": "google",
+      "name": "Google",
+      "category": "tech",
+      "domains": [
+        "google.com",
+        "youtube.com"
+      ],
+      "sender_ids": [
+        "Google"
+      ],
+      "brand_terms": [
+        "google"
+      ],
+      "brand_substrings": [
+        "google"
+      ]
+    },
+    {
+      "id": "apple",
+      "name": "Apple",
+      "category": "tech",
+      "domains": [
+        "apple.com"
+      ],
+      "sender_ids": [
+        "Apple"
+      ],
+      "brand_terms": [
+        "apple"
+      ],
+      "brand_substrings": [],
+      "mention_terms": [
+        "apple id",
+        "apple pay",
+        "icloud"
+      ]
+    },
+    {
+      "id": "microsoft",
+      "name": "Microsoft",
+      "category": "tech",
+      "domains": [
+        "microsoft.com",
+        "office.com"
+      ],
+      "sender_ids": [
+        "Microsoft"
+      ],
+      "brand_terms": [
+        "microsoft"
+      ],
+      "brand_substrings": [
+        "microsoft"
+      ]
+    },
+    {
+      "id": "viber",
+      "name": "Viber",
+      "category": "app",
+      "domains": [
+        "viber.com"
+      ],
+      "sender_ids": [
+        "Viber"
+      ],
+      "brand_terms": [
+        "viber"
+      ],
+      "brand_substrings": [
+        "viber"
+      ]
+    },
+    {
+      "id": "tiktok",
+      "name": "TikTok",
+      "category": "social",
+      "domains": [
+        "tiktok.com"
+      ],
+      "sender_ids": [
+        "TikTok"
+      ],
+      "brand_terms": [
+        "tiktok"
+      ],
+      "brand_substrings": [
+        "tiktok"
+      ]
+    }
+  ]
+}

@@ -5,8 +5,11 @@ from service.machineLearning import (
     HIGH_RISK_THRESHOLD,
     LOW_RISK_THRESHOLD,
 )
+from service.sourceCheck import check_source, adjust_tier
 
 router = APIRouter()
+
+_PRED = {"HIGH": "scam", "MEDIUM": "suspicious", "LOW": "safe"}
 
 
 @router.post("/", response_model=ScanResponse)
@@ -24,20 +27,49 @@ async def analyze(request: ScanRequest):
             detail="ML model not yet trained. Please train and export the model first."
         )
 
+    return build_response(text, request.sender, result)
+
+
+def build_response(text: str, sender, result: dict) -> ScanResponse:
+    """Combine the model result with the verified-source check."""
     scam_probability = result["scam_probability"]
-    prediction, risk_level = get_tier(scam_probability)
-    risk_score = round(scam_probability * 100)
+    _, model_level = get_tier(scam_probability)
+    model_score = round(scam_probability * 100)
+
+    check = check_source(text, sender)
+    final_level, adjustment = adjust_tier(model_level, check)
+    prediction = _PRED[final_level]
+    risk_score = align_score(model_score, final_level)
+
+    indicators = dict(result.get("indicators", {}))
+    indicators["source"] = check["indicators"]
+    indicators["source_status"] = check["status"]
 
     return ScanResponse(
-        prediction  = prediction,
-        confidence  = result["confidence"],
-        risk_score  = risk_score,
-        risk_level  = risk_level,
-        scam_type   = result.get("scam_type", "Scam Threat"),
-        indicators  = result.get("indicators", {}),
-        source      = "ml_model",
-        explanation = build_explanation(prediction, risk_score),
+        prediction       = prediction,
+        confidence       = result["confidence"],
+        risk_score       = risk_score,
+        risk_level       = final_level,
+        scam_type        = result.get("scam_type", "Scam Threat"),
+        indicators       = indicators,
+        source           = "ml_model",
+        explanation      = build_explanation(prediction, risk_score, check),
+        model_score      = model_score,
+        model_risk_level = model_level,
+        explanation_en   = build_explanation_en(prediction, risk_score, check),
+        source_check     = check,
+        adjustment       = adjustment,
     )
+
+
+def align_score(model_score: int, level: str) -> int:
+    """Keep the displayed score inside the band of the final risk level."""
+    hi, lo = round(HIGH_RISK_THRESHOLD * 100), round(LOW_RISK_THRESHOLD * 100)
+    if level == "HIGH":
+        return max(model_score, hi)
+    if level == "MEDIUM":
+        return min(max(model_score, lo), hi - 1)
+    return min(model_score, lo - 1)
 
 
 def get_tier(scam_probability: float):
@@ -49,20 +81,37 @@ def get_tier(scam_probability: float):
     return "safe", "LOW"
 
 
-def build_explanation(prediction: str, risk_score: int) -> str:
+def build_explanation(prediction: str, risk_score: int, check: dict = None) -> str:
     if prediction == "safe":
-        return (
-            f"Walang malinaw na scam pattern ang natukoy ng aming ML model "
-            f"({risk_score}% scam risk). Ang mensaheng ito ay mukhang lehitimo."
+        text = (
+            f"Walang malinaw na scam pattern ang natukoy ({risk_score}% scam risk). "
+            f"Ang mensaheng ito ay mukhang lehitimo."
         )
-    if prediction == "suspicious":
-        return (
-            f"Hindi tiyak ang resulta ng aming ML model ({risk_score}% scam risk). "
+    elif prediction == "suspicious":
+        text = (
+            f"Hindi tiyak ang resulta ({risk_score}% scam risk). "
             f"Mag-ingat: huwag mag-click ng links o magbahagi ng personal na "
             f"impormasyon hangga't hindi mo na-verify ang nagpadala."
         )
-    return (
-        f"Ang aming ML model ay natukoy na ito ay isang SCAM "
-        f"({risk_score}% scam risk). Huwag tumugon, mag-click ng links, "
-        f"o magbahagi ng personal na impormasyon."
-    )
+    else:
+        text = (
+            f"Natukoy na ito ay isang SCAM ({risk_score}% scam risk). "
+            f"Huwag tumugon, mag-click ng links, o magbahagi ng personal na impormasyon."
+        )
+    if check and check.get("caution_fil"):
+        text += " " + check["caution_fil"]
+    return text
+
+
+def build_explanation_en(prediction: str, risk_score: int, check: dict = None) -> str:
+    if prediction == "safe":
+        text = f"No clear scam pattern was found ({risk_score}% scam risk). The message looks legitimate."
+    elif prediction == "suspicious":
+        text = (f"The result is uncertain ({risk_score}% scam risk). Do not click links or share "
+                f"personal information until you have verified the sender.")
+    else:
+        text = (f"This was identified as a SCAM ({risk_score}% scam risk). Do not reply, click links "
+                f"or share personal information.")
+    if check and check.get("caution_en"):
+        text += " " + check["caution_en"]
+    return text

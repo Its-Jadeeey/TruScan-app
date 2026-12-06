@@ -5,6 +5,8 @@ from pydantic import BaseModel, Field
 class ScanRequest(BaseModel):
     text:    str
     user_id: Optional[str] = "anonymous"
+    # Optional message origin: sender ID, phone number, e-mail address or domain.
+    sender:  Optional[str] = Field(default=None, max_length=254)
 
 
 class ReportRequest(BaseModel):
@@ -30,6 +32,12 @@ class ScanResponse(BaseModel):
     indicators:  dict
     source:      str        # 'ml_model'
     explanation: str
+    # ── verified-source check (rule layer after the model) ──
+    model_score:     int = 0                 # raw SVM probability, 0-100
+    model_risk_level: str = ""               # tier from the model alone
+    explanation_en:  str = ""
+    source_check:    Optional[dict] = None   # status, entity, flags, indicators, caution
+    adjustment:      str = "none"            # none | raised | lowered
 
 
 class ReportResponse(BaseModel):

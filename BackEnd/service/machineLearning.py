@@ -87,7 +87,7 @@ def predict(text: str) -> dict | None:
 
     label = model.predict(features)[0]
     proba = model.predict_proba(features)[0]
-    confidence = int(max(proba) * 100)          # confidence in the model's top class
+    confidence = int(round(max(proba) * 100))          # confidence in the model's top class
 
     # Class names in the same order as `proba`
     if label_encoder:
