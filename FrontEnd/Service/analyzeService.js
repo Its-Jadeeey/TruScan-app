@@ -18,12 +18,15 @@ export const client = axios.create({
   headers: { 'Content-Type': 'application/json' },
 });
 
-export async function analyzeText(text) {
+// sender is optional: sender ID, phone number, e-mail address or domain.
+export async function analyzeText(text, sender) {
   if (!text || text.trim().length < 5) {
     throw new Error('Text too short to analyze.');
   }
 
   const payload = { text: text.trim(), user_id: 'anonymous' };
+  const s = (sender || '').trim();
+  if (s) payload.sender = s;
 
   try {
     const response = await client.post('/analyze/', payload);

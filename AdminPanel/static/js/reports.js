@@ -465,6 +465,35 @@ function exportView() {
 // ---------------------------------------------------------------------------
 // Scam checker (real ML model; keyword fallback if the backend is down)
 // ---------------------------------------------------------------------------
+const SOURCE_LABEL = {
+  verified: "Verified sender",
+  verified_link: "Official link",
+  spoofed: "Look-alike source",
+  mismatch: "Source does not match",
+  unverified: "Source not verified",
+  not_provided: "No sender given",
+};
+
+function renderSourceCheck(res) {
+  const sc = res.sourceCheck;
+  if (!sc) return "";
+  const label = SOURCE_LABEL[sc.status] || sc.status;
+  const items = (sc.indicators || [])
+    .map((i) => `<li class="src-${escapeHtml(i.severity)}">${escapeHtml(i.en)}</li>`)
+    .join("");
+  const adj =
+    res.adjustment && res.adjustment !== "none" && res.modelScore !== null
+      ? `<p class="muted-note">Risk ${res.adjustment} by the source check (model score: ${Math.round(res.modelScore)}%).</p>`
+      : "";
+  const caution = sc.caution_en ? `<p class="muted-note">${escapeHtml(sc.caution_en)}</p>` : "";
+  return `
+      <div class="source-check">
+        <div class="verdict">Source check: ${escapeHtml(label)}${sc.entity ? ` · ${escapeHtml(sc.entity)}` : ""}</div>
+        ${items ? `<ul>${items}</ul>` : ""}
+        ${adj}${caution}
+      </div>`;
+}
+
 function renderCheckResult(res, { compact = false } = {}) {
   const cls = { high: "likely-scam", medium: "suspicious", low: "likely-safe" }[res.tier];
   const reasons = (res.reasons || []).map((r) => `<li>${escapeHtml(r)}</li>`).join("");
@@ -477,12 +506,15 @@ function renderCheckResult(res, { compact = false } = {}) {
       <div class="verdict">${escapeHtml(t(res.verdict))} · ${Math.round(res.score)}% scam risk</div>
       ${!compact && res.explanation ? `<p class="check-expl">${escapeHtml(res.explanation)}</p>` : ""}
       <ul>${reasons}</ul>
+      ${renderSourceCheck(res)}
       <div class="check-source">${sourceNote}</div>
     </div>`;
 }
 
 function clearChecker() {
   $("scamInput").value = "";
+  const senderEl = $("scamSender");
+  if (senderEl) senderEl.value = "";
   const resultEl = $("scamResult");
   resultEl.hidden = true;
   resultEl.innerHTML = "";
@@ -504,7 +536,7 @@ async function runScamCheck() {
   resultEl.textContent = "…";
 
   try {
-    const res = await runMlCheck(content);
+    const res = await runMlCheck(content, $("scamSender")?.value || "");
     resultEl.className = "scam-result";
     resultEl.innerHTML = renderCheckResult(res);
 

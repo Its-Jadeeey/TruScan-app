@@ -284,13 +284,20 @@ export async function fetchModelInfo() {
 
 // Run the real ML model. Falls back to the keyword heuristic if the backend
 // can't be reached, and says so in `source`.
-export async function runMlCheck(text) {
+// `sender` is optional (sender ID, phone number, e-mail or domain) and enables
+// the verified-source check. The free Render backend can take ~50 s to wake up
+// after being idle, so this call waits longer than the other API calls before
+// it gives up and shows the offline fallback.
+export async function runMlCheck(text, sender = "") {
   try {
+    const payload = { text, user_id: "admin" };
+    const from = (sender || "").trim();
+    if (from) payload.sender = from;
     const data = await apiFetch("/analyze/", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text, user_id: "admin" }),
-    });
+      body: JSON.stringify(payload),
+    }, 60000);
     return { ok: true, ...normalizeMl(data) };
   } catch (err) {
     return { ok: false, error: err.message, ...heuristicCheck(text) };
@@ -317,8 +324,12 @@ export function normalizeMl(data) {
     verdict: TIER_VERDICT[tier],
     score,
     confidence: conf,
-    explanation: data.explanation || "",
+    explanation: data.explanation_en || data.explanation || "",
     reasons: data.indicators?.top_features || [],
+    // verified-source check (absent when talking to an older backend)
+    modelScore: Number.isFinite(data.model_score) ? data.model_score : null,
+    adjustment: data.adjustment || "none",
+    sourceCheck: data.source_check || null,
   };
 }
 

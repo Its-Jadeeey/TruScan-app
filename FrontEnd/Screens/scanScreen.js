@@ -29,6 +29,15 @@ const PLACEHOLDERS = {
   link:    'Paste the suspicious link here...',
 };
 const MAX_CHARS = 5000;
+
+// Source-check status -> icon, label key and colour name
+const SRC_STATUS = {
+  verified:   { icon: '✅', key: 'src.verified',   color: 'safe' },
+  verified_link: { icon: '✅', key: 'src.verified_link', color: 'safe' },
+  spoofed:    { icon: '🚫', key: 'src.spoofed',    color: 'scam' },
+  mismatch:   { icon: '⚠️', key: 'src.mismatch',   color: 'scam' },
+  unverified: { icon: '❔', key: 'src.unverified', color: 'suspicious' },
+};
 // ─── HOW IT WORKS ─────────────────────────────────────────────────────────────
 const STEPS = [
   { num: '1', title: 'Analyze', icon: '🤖', desc: 'We scan content using linear-SVM with TF-IDF features.' },
@@ -37,8 +46,10 @@ const STEPS = [
 ];
 // ─── RESULT BANNER ─────────────────────────────────────────────────────────────
 function RiskBanner({ result, fontSize, COLORS, styles }) {
-  const { t: tr, ind } = useLang();
+  const { t: tr, ind, copyLang } = useLang();
   if (!result) return null;
+  const sc = result.source_check;
+  const srcMeta = sc ? SRC_STATUS[sc.status] : null;
   const kind = ['scam', 'suspicious'].includes(result.prediction) ? result.prediction : 'safe';
   const isScam = kind !== 'safe';
   const risk = getRiskColors(kind, COLORS);
@@ -75,6 +86,38 @@ function RiskBanner({ result, fontSize, COLORS, styles }) {
           <IndicatorRow text={isScam ? tr('res.noIndScam') : tr('res.noIndSafe')} dot={isScam ? 'red' : 'green'} COLORS={COLORS} styles={styles} />
         )}
       </View>
+      {sc && (
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { fontSize: fontSize.xs }]}>{tr('src.title')}</Text>
+          {srcMeta ? (
+            <Text style={[styles.srcStatus, { color: COLORS[srcMeta.color], fontSize: fontSize.sm }]}>
+              {srcMeta.icon} {tr(srcMeta.key)}{sc.entity ? ` · ${sc.entity}` : ''}
+            </Text>
+          ) : (
+            <Text style={[styles.whyText, { fontSize: fontSize.sm }]}>{tr('src.none')}</Text>
+          )}
+          {(sc.indicators || []).map((it, i) => (
+            <IndicatorRow
+              key={`s${i}`}
+              text={copyLang === 'fil' ? it.fil : it.en}
+              dot={it.severity === 'high' ? 'red' : it.severity === 'info' ? 'green' : 'amber'}
+              COLORS={COLORS} styles={styles}
+            />
+          ))}
+          {result.adjustment && result.adjustment !== 'none' && (
+            <Text style={[styles.whyText, { fontSize: fontSize.xs, marginTop: 4 }]}>
+              {tr(result.adjustment === 'raised' ? 'src.raised' : 'src.lowered', { n: result.model_score })}
+            </Text>
+          )}
+          {!!(copyLang === 'fil' ? sc.caution_fil : sc.caution_en) && (
+            <View style={[styles.whyBox, { marginTop: SPACING.sm }]}>
+              <Text style={[styles.whyText, { fontSize: fontSize.sm }]}>
+                {copyLang === 'fil' ? sc.caution_fil : sc.caution_en}
+              </Text>
+            </View>
+          )}
+        </View>
+      )}
       <View style={styles.section}>
         <Text style={[styles.sectionTitle, { fontSize: fontSize.xs }]}>{tr(kind === 'scam' ? 'res.whyScam' : kind === 'suspicious' ? 'res.whySuspicious' : 'res.whySafe')}</Text>
         <View style={styles.whyBox}>
@@ -111,21 +154,24 @@ export default function ScanScreen({ navigation }) {
   const styles = makeStyles(COLORS);
   const [activeTab, setActiveTab]   = useState('message');
   const [inputText, setInputText]   = useState('');
+  const [sender, setSender]         = useState('');
   const [result, setResult]         = useState(null);
   const [loading, setLoading]       = useState(false);
   const scrollRef = useRef(null);
   const { suggestion, dismiss, accept } = usePasteboardSuggestion(autoScanPasteboard, inputText);
 
   // text/tab default to what is on screen; the pasteboard banner passes its own.
-  const handleScan = async (textArg, tabArg) => {
+  const handleScan = async (textArg, tabArg, senderArg) => {
     const text = typeof textArg === 'string' ? textArg : inputText;
     const tab  = typeof tabArg  === 'string' ? tabArg  : activeTab;
+    // the link tab has no sender; the pasteboard banner passes its own ('')
+    const from = tab === 'link' ? '' : (typeof senderArg === 'string' ? senderArg : sender).trim();
     const check = validateInput(tab, text);
     if (!check.ok) {
       Alert.alert(tr('scan.cannot'), check[copyLang]);
       return;
     }
-    const cached = getScanned(text);
+    const cached = getScanned(text, from);
     if (cached) {
       setResult(cached);
       Alert.alert(tr('scan.alreadyTitle'), tr('scan.alreadyBody'));
@@ -134,8 +180,8 @@ export default function ScanScreen({ navigation }) {
     setLoading(true);
     setResult(null);
     try {
-      const data = await analyzeText(text);
-      rememberScan(text, data);
+      const data = await analyzeText(text, from);
+      rememberScan(text, data, from);
       setResult(data);
       maybeShowScanAlert({
         enabled: scanAlerts, result: data, lang: copyLang,
@@ -159,10 +205,15 @@ export default function ScanScreen({ navigation }) {
     if (!sug) return;
     setActiveTab(sug.tab);
     setInputText(sug.text);
-    handleScan(sug.text, sug.tab);
+    setSender('');
+    handleScan(sug.text, sug.tab, '');
   };
 
-  const scanAnother = () => { setInputText(''); setResult(null); };
+  const onChangeSender = (txt) => {
+    setSender(txt);
+    if (result) setResult(null);
+  };
+  const scanAnother = () => { setInputText(''); setSender(''); setResult(null); };
   const reportIt = () => goToReport(navigation, { text: inputText.trim(), tab: activeTab, result });
   const flagged = isFlagged(result);
   const changeTab = (key) => {
@@ -223,6 +274,22 @@ export default function ScanScreen({ navigation }) {
             {inputText.length}/{MAX_CHARS}
           </Text>
         </View>
+        {/* Sender (optional): lets the source check verify who sent it */}
+        {activeTab !== 'link' && (
+          <View style={styles.senderWrap}>
+            <Text style={[styles.senderLabel, { fontSize: fontSize.xs }]}>{tr('scan.sender')}</Text>
+            <TextInput
+              style={[styles.senderInput, { fontSize: fontSize.sm }]}
+              maxLength={254}
+              autoCapitalize="none"
+              autoCorrect={false}
+              placeholder={tr('ph.sender')}
+              placeholderTextColor={COLORS.hint}
+              value={sender}
+              onChangeText={onChangeSender}
+            />
+          </View>
+        )}
         {/* Scan Now button */}
         <TouchableOpacity
           style={[styles.scanBtn, loading && styles.scanBtnDisabled]}
@@ -298,6 +365,13 @@ const makeStyles = (COLORS) => StyleSheet.create({
     color: COLORS.ink, lineHeight: 22, ...SHADOW.card,
   },
   charCount: { color: COLORS.hint, textAlign: 'right', marginTop: 6 },
+  senderWrap:  { marginBottom: SPACING.md },
+  senderLabel: { color: COLORS.muted, fontWeight: '700', letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 6 },
+  senderInput: {
+    backgroundColor: COLORS.surface, borderWidth: 1.5, borderColor: COLORS.border,
+    borderRadius: RADIUS.md, paddingHorizontal: SPACING.md, paddingVertical: 12, color: COLORS.ink,
+  },
+  srcStatus:   { fontWeight: '800', marginBottom: 6 },
   scanBtn: {
     flexDirection: 'row', gap: 8, backgroundColor: COLORS.primary,
     borderRadius: RADIUS.md, paddingVertical: 15,

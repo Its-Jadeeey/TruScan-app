@@ -123,13 +123,18 @@ def extract_hosts(text):
 
 
 # ───────────────────────── matching ─────────────────────────
-def _is_official(host, entity):
-    return any(host == d or host.endswith("." + d) for d in entity["domains"])
+def _is_official(host, entity, link=True):
+    """link=True also trusts the entity's link-only domains (e.g. outlook.com).
+    Sender checks use link=False so a free-mail domain can never verify a sender."""
+    doms = list(entity["domains"])
+    if link:
+        doms += entity.get("link_domains", [])
+    return any(host == d or host.endswith("." + d) for d in doms)
 
 
-def _official_entity(host):
+def _official_entity(host, link=True):
     for e in ENTITIES:
-        if _is_official(host, e):
+        if _is_official(host, e, link):
             return e
     return None
 
@@ -180,8 +185,13 @@ def _sender_entity(src):
         for e in ENTITIES:
             if norm in {re.sub(r"[^a-z0-9]", "", s.lower()) for s in e.get("sender_ids", [])}:
                 return e
+    if src["kind"] == "phone":
+        digits = re.sub(r"\D", "", src["value"])[-10:]
+        for e in ENTITIES:
+            if digits and digits in {re.sub(r"\D", "", n)[-10:] for n in e.get("sender_numbers", [])}:
+                return e
     if src["domain"]:
-        return _official_entity(src["domain"])
+        return _official_entity(src["domain"], link=False)
     return None
 
 
@@ -292,7 +302,33 @@ def check_source(text, source=None):
             "caution_en": "Sender IDs can be spoofed. For anything involving money or personal details, open the official app or type the website yourself.",
             "caution_fil": "Maaaring pekein ang sender ID. Kung may kinalaman sa pera o personal na detalye, buksan ang opisyal na app o i-type mismo ang website.",
         })
+        if src["kind"] == "email":
+            result["caution_en"] = "E-mail addresses can be forged. Do not use links inside the e-mail for anything involving your account; open the service's official app or website yourself."
+            result["caution_fil"] = "Maaaring pekein ang email address. Huwag gamitin ang mga link sa email para sa iyong account; buksan mismo ang opisyal na app o website ng serbisyo."
         return result
+
+    # ── Rule B2: no sender, every link is on an official domain that cannot host
+    #    other people's pages (so facebook.com / google.com never qualify) ──
+    if src["kind"] == "none" and host_info and not unofficial and not shorts:
+        ents = [h["official"] for h in host_info]
+        if not any(e.get("hosts_user_content") for e in ents) and not asks_for_sensitive(text):
+            rest = text or ""
+            for h in sorted(hosts, key=len, reverse=True):
+                rest = re.sub(r"(?:https?://)?(?:www\.)?" + re.escape(h) + r"\S*", " ", rest, flags=re.I)
+            bare = len(re.sub(r"[^a-z0-9]", "", rest.lower())) <= 10
+            flags.append("official_links")
+            inds.append(_ind(
+                "official_links", "info",
+                "All links belong to an official domain.",
+                "Lahat ng link ay mula sa opisyal na domain.",
+            ))
+            result.update({
+                "status": "verified_link", "entity": ents[0]["name"], "rule": "B2",
+                "clears": bare,
+                "caution_en": "A link on an official domain is a good sign, but for anything involving money or personal details, open the official app or type the website yourself.",
+                "caution_fil": "Magandang senyales ang link na mula sa opisyal na domain, pero kung may kinalaman sa pera o personal na detalye, buksan ang opisyal na app o i-type mismo ang website.",
+            })
+            return result
 
     # ── Rule C: brand claimed but origin does not match ──
     claimed = None
@@ -379,6 +415,9 @@ def adjust_tier(model_tier, check):
             j = 0
         else:
             j = 1 if model_tier == "HIGH" else i
+        return _ORDER[j], ("none" if j == i else "lowered")
+    if rule == "B2":
+        j = 0 if check.get("clears") else (1 if model_tier == "HIGH" else i)
         return _ORDER[j], ("none" if j == i else "lowered")
     if rule == "C":
         j = min(i + 1, 2)

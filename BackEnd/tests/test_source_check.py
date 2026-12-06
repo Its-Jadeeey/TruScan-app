@@ -93,5 +93,71 @@ class SourceCheck(unittest.TestCase):
         self.assertEqual(c["rule"], "D")
 
 
+class RealWorldCases(unittest.TestCase):
+    MS = ("Go to your OneDrive | View in browser. Your account is over its storage limit. You can no longer send and receive "
+          "emails from Outlook.com. Go to your Outlook.com storage settings. Upgrade your Microsoft 365 plan.")
+
+    def test_microsoft_email_with_outlook_mention_is_verified(self):
+        c = check_source(self.MS, "Microsoft@infomail.microsoft.com")
+        self.assertEqual(c["status"], "verified")
+        self.assertEqual(adjust_tier("HIGH", c)[0], "LOW")
+        self.assertIn("E-mail addresses can be forged", c["caution_en"])
+
+    def test_outlook_address_cannot_verify_microsoft(self):
+        c = check_source(self.MS, "microsoft@outlook.com")
+        self.assertNotEqual(c["status"], "verified")
+
+    def test_palawan_sender_id(self):
+        c = check_source("Your padala is ready for pick-up.", "PALAWAN_Exp")
+        self.assertEqual(c["status"], "verified")
+
+    def test_palawan_province_is_not_a_brand(self):
+        c = check_source("Let's go to Palawan next month! visitpalawan.com", None)
+        self.assertEqual(c["rule"], "D")
+
+    def test_palawan_lookalike(self):
+        self.assertEqual(check_source("claim at palawan-express-claim.top")["status"], "spoofed")
+
+    def test_gcash_text_from_a_mobile_number_is_flagged(self):
+        c = check_source("Congratulations! You won from the GCash promo. Claim in the GCash app.", "+639171234567")
+        self.assertEqual(c["status"], "mismatch")
+        self.assertEqual(adjust_tier("LOW", c)[0], "MEDIUM")
+
+
+class LinkCases(unittest.TestCase):
+    def test_bare_official_link_is_low(self):
+        for u in ["https://www.gcash.com", "https://www.sss.gov.ph/login", "www.cebupacificair.com", "lazada.com.ph/products"]:
+            c = check_source(u)
+            self.assertEqual(c["status"], "verified_link", u)
+            self.assertEqual(adjust_tier("HIGH", c)[0], "LOW", u)
+
+    def test_official_link_inside_prose_is_only_capped(self):
+        c = check_source("Congratulations you won! Claim your prize here https://www.gcash.com/promo")
+        self.assertEqual(c["status"], "verified_link")
+        self.assertEqual(adjust_tier("HIGH", c)[0], "MEDIUM")
+        self.assertEqual(adjust_tier("LOW", c)[0], "LOW")
+
+    def test_user_content_domains_never_clear(self):
+        for u in ["https://www.facebook.com/somepage", "https://docs.google.com/forms/abc", "https://onedrive.com/share/x"]:
+            c = check_source(u)
+            self.assertNotEqual(c["status"], "verified_link", u)
+            self.assertEqual(adjust_tier("MEDIUM", c)[0], "MEDIUM", u)
+
+    def test_official_link_with_ask_not_cleared(self):
+        c = check_source("Send your OTP at https://www.gcash.com/verify")
+        self.assertNotEqual(c["status"], "verified_link")
+
+    def test_shortener_and_lookalike_still_flagged(self):
+        self.assertEqual(adjust_tier("LOW", check_source("bit.ly/abc"))[0], "MEDIUM")
+        self.assertEqual(check_source("https://sss.gov.ph.fakesite.com/login")["status"], "spoofed")
+        self.assertEqual(check_source("gcash.com.verify-now.xyz")["status"], "spoofed")
+
+    def test_new_entities(self):
+        self.assertEqual(check_source("https://www.cebupacificair.com/booking")["status"], "verified_link")
+        self.assertEqual(check_source("https://www.redcross.org.ph/donate")["status"], "verified_link")
+        self.assertEqual(check_source("redcross-donate.top")["status"], "spoofed")
+        self.assertEqual(check_source("Planning a booking next week")["rule"], "D")
+
+
 if __name__ == "__main__":
     unittest.main()

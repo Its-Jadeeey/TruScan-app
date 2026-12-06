@@ -103,6 +103,7 @@
           <h2 class="section-label" data-i18n="Scam Checker">Scam Checker</h2>
           <div class="panel scam-checker">
             <textarea id="scamInput" aria-label="Scam Checker" placeholder="Paste a suspicious message, link, or phone number to analyze…" data-i18n-placeholder="Paste a suspicious message, link, or phone number to analyze…"></textarea>
+            <input id="scamSender" class="input" type="text" maxlength="254" autocomplete="off" aria-label="Sender (optional)" placeholder="Sender (optional): e.g. GCash, +63917…, name@email.com" />
             <div id="scamResult" class="scam-result" hidden aria-live="polite"></div>
             <div class="scam-actions">
               <button id="checkBtn" class="btn btn-blue" type="button" data-i18n="Check">Check</button>
