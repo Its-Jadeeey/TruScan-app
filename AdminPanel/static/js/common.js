@@ -192,12 +192,13 @@
   }
 
   // ---------------------------------------------------------------------
-  // Backend (ML API) address: same host as this page, port 8001, unless
-  // overridden from Settings > System Status.
+  // Backend (ML API) address: the live Render backend, unless overridden
+  // from Settings > System Status.
   // ---------------------------------------------------------------------
- function defaultApiBase() {
+  function defaultApiBase() {
     if (window.TS_API_BASE) return window.TS_API_BASE;
-    return location.protocol + "//" + location.hostname + ":8001";
+    // Live backend on Render: no dependence on this PC or its IP address.
+    return "https://truscan-backend.onrender.com";
   }
   function apiBase() {
     try {
