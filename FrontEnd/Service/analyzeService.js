@@ -1,15 +1,10 @@
 import axios from 'axios';
-import Constants from 'expo-constants';
 
-// Live backend (Render). Used by installed builds.
+// Live backend (Render). Used by every build, including Expo Go.
+// It no longer depends on your PC or its IP address.
+// Optional override: set EXPO_PUBLIC_API_URL only if you ever need another server.
 const LIVE_API_URL = 'https://truscan-backend.onrender.com';
-
-// While developing with Expo Go, talk to the backend on your laptop.
-// To test the live server from Expo Go instead, set EXPO_PUBLIC_API_URL.
-const devHost = Constants.expoConfig?.hostUri?.split(':')[0];
-const API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_URL ||
-  (__DEV__ && devHost ? `http://${devHost}:8001` : LIVE_API_URL);
+export const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || LIVE_API_URL;
 
 export const client = axios.create({
   baseURL: API_BASE_URL,
@@ -18,7 +13,7 @@ export const client = axios.create({
   headers: { 'Content-Type': 'application/json' },
 });
 
-// sender is optional: sender ID, phone number, e-mail address or domain.
+// sender: sender ID, phone number, e-mail address or domain.
 export async function analyzeText(text, sender) {
   if (!text || text.trim().length < 5) {
     throw new Error('Text too short to analyze.');

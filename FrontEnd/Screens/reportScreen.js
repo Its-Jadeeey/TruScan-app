@@ -110,6 +110,7 @@ export default function ReportScreen({ navigation, route }) {
   const [category, setCategory] = useState(null);
   const [text, setText]         = useState('');
   const [remark, setRemark]     = useState('');
+  const [sender, setSender]     = useState('');
   const [prefill, setPrefill]   = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors]     = useState({});
@@ -120,6 +121,7 @@ export default function ReportScreen({ navigation, route }) {
     setCategory(null);
     setText('');
     setRemark('');
+    setSender('');
     setPrefill(null);
     setErrors({});
   };
@@ -132,6 +134,7 @@ export default function ReportScreen({ navigation, route }) {
     setType(p.type || null);
     setCategory(p.category || null);
     setText(p.text || '');
+    setSender(p.sender || '');
     setRemark('');
     setErrors({});
     navigation?.setParams?.({ prefill: undefined });
@@ -141,6 +144,8 @@ export default function ReportScreen({ navigation, route }) {
     if (!type) e.type = true;
     if (!text.trim()) e.text = true;
     if (!category) e.category = true;
+    // The sender is required for SMS and e-mail reports (type "unknown" if not sure)
+    if (type !== 'url' && !sender.trim()) e.sender = true;
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -153,6 +158,7 @@ export default function ReportScreen({ navigation, route }) {
     type,
     scamCategory: category,
     remark,
+    sender: type === 'url' ? '' : sender,
     mode: simpleMode ? 'simple' : 'normal',
     source: prefill ? 'scan_recommendation' : 'report_form',
   });
@@ -216,6 +222,23 @@ export default function ReportScreen({ navigation, route }) {
           </View>
           {errors.text && <Text style={styles.errorInline}>{tr('rep.msgErr')}</Text>}
         </View>
+        {/* Sender / source of the message (required for SMS and e-mail; link reports have none) */}
+        {type !== 'url' && (
+        <View style={styles.fieldWrap}>
+          <Text style={[styles.fieldLabel, { fontSize: fontSize.xs }]}>{tr('rep.sender')}</Text>
+          <TextInput
+            style={[styles.senderInput, { fontSize: fontSize.sm }]}
+            maxLength={254}
+            autoCapitalize="none"
+            autoCorrect={false}
+            placeholder={tr('ph.sender')}
+            placeholderTextColor={COLORS.hint}
+            value={sender}
+            onChangeText={(v) => { setSender(v); if (errors.sender) setErrors((p) => ({ ...p, sender: false })); }}
+          />
+          {errors.sender && <Text style={styles.errorInline}>{tr('scan.senderErr')}</Text>}
+        </View>
+        )}
         {/* Category */}
         <Dropdown
           label={tr('rep.cat')}
@@ -326,6 +349,10 @@ const makeStyles = (COLORS) => StyleSheet.create({
   },
   textArea:  { color: COLORS.ink, lineHeight: 22, flex: 1 },
   charCount: { color: COLORS.hint, textAlign: 'right', marginTop: 6 },
+  senderInput: {
+    backgroundColor: COLORS.surface, borderWidth: 1.5, borderColor: COLORS.border,
+    borderRadius: RADIUS.md, paddingHorizontal: SPACING.md, paddingVertical: 12, color: COLORS.ink,
+  },
   errorInline: { color: COLORS.scam, fontSize: 11, fontWeight: '600', marginTop: 6 },
   errorText: { color: COLORS.scam, fontSize: 11, fontWeight: '600', marginTop: -SPACING.sm, marginBottom: SPACING.md },
   submitBtn: {

@@ -233,6 +233,7 @@ async function openCase(id) {
       <div><dt>${escapeHtml(t("Reported from"))}</dt><dd>${s.mode === "simple" ? "Simple Mode" : "Standard"}</dd></div>
       <div><dt>${escapeHtml(t("Detected on"))}</dt><dd>${escapeHtml(formatDate(s.timestamp))} <span class="muted-note">(${escapeHtml(timeAgo(s.timestamp))})</span></dd></div>
       <div><dt>${escapeHtml(t("Status"))}</dt><dd>${statusCell(s)}</dd></div>
+      <div><dt>${escapeHtml("Sender / source")}</dt><dd>${escapeHtml(s.senderSource || "unknown")}${s.sourceCheck?.status ? ` <span class="muted-note">(${escapeHtml(s.sourceCheck.status.replace("_", " "))}${s.sourceCheck.entity ? " · " + escapeHtml(s.sourceCheck.entity) : ""})</span>` : ""}</dd></div>
       ${s.scamCategoryLabel ? `<div><dt>${escapeHtml(t("Reporter's category"))}</dt><dd>${escapeHtml(s.scamCategoryLabel)}</dd></div>` : ""}
     </dl>
 
@@ -358,7 +359,7 @@ async function recheck(scan, root) {
   const btn = root.querySelector("#recheckBtn");
   btn.disabled = true;
   out.textContent = "…";
-  const res = await runMlCheck(scan.text || "");
+  const res = await runMlCheck(scan.text || "", scan.senderSource && scan.senderSource !== "unknown" ? scan.senderSource : "");
   btn.disabled = false;
   out.innerHTML = renderCheckResult(res, { compact: true });
 }
@@ -392,15 +393,18 @@ async function saveReview(scan, fields, action, auditExtra) {
 // ---------------------------------------------------------------------------
 // CSV export
 // ---------------------------------------------------------------------------
-// Rows use the same columns as MachineLearningTraining/data/TruScanDATASET.csv so
-// the file can be added straight to DATASETS in 01_preprocess.py.
+// Rows use exactly the same columns as MachineLearningTraining/data/TruScanDATASET.csv
+// (the dataset is unchanged; the sender is only used by the source-check layer and
+// is kept on the report, shown in Case details and in "Export view (CSV)").
 function trainingRow(s) {
   const ch = String(s.channel || "sms").toLowerCase();
   const hasUrl = /(https?:\/\/|www\.)/i.test(s.text || "");
   const source = ch === "email" ? "email" : ch === "link" ? "web" : "SMS";
   const contentType = ch === "email" ? "emails" : ch === "link" ? "URL" : hasUrl ? "Message + URL" : "Message";
   const label = s.finalLabel || modelLabel(s);
-  return [s.text, source, contentType, label, label === "Scam" ? s.scamType || "Miscellaneous Scam" : "", "Verified"];
+  return [
+    s.text, source, contentType, label, label === "Scam" ? s.scamType || "Miscellaneous Scam" : "", "Verified",
+  ];
 }
 
 async function exportTraining() {
@@ -441,7 +445,7 @@ function exportView() {
     return;
   }
   const csv = toCsv(
-    ["case_id", "text", "channel", "category", "risk", "model_risk", "confidence", "status", "final_label", "scam_type", "reviewed_by", "detected"],
+    ["case_id", "text", "channel", "category", "risk", "model_risk", "confidence", "status", "final_label", "scam_type", "reviewed_by", "detected", "sender", "source_status"],
     rows.map((s) => [
       s.id,
       s.text,
@@ -455,6 +459,8 @@ function exportView() {
       s.scamType || "",
       s.reviewedBy || "",
       toDate(s.timestamp)?.toISOString() || "",
+      s.senderSource || "unknown",
+      s.sourceCheck?.status || "not_recorded",
     ])
   );
   downloadText(`truscan_reports_${new Date().toISOString().slice(0, 10)}.csv`, csv);
@@ -528,6 +534,13 @@ async function runScamCheck() {
     input.focus();
     return;
   }
+  // The sender is required (type "unknown" if not sure), same as in the mobile app.
+  const senderVal = ($("scamSender")?.value || "").trim();
+  if (!senderVal) {
+    showToast('Enter the sender first (type "unknown" if not sure)');
+    $("scamSender")?.focus();
+    return;
+  }
 
   const btn = $("checkBtn");
   btn.disabled = true;
@@ -536,12 +549,13 @@ async function runScamCheck() {
   resultEl.textContent = "…";
 
   try {
-    const res = await runMlCheck(content, $("scamSender")?.value || "");
+    const res = await runMlCheck(content, senderVal);
     resultEl.className = "scam-result";
     resultEl.innerHTML = renderCheckResult(res);
 
     await addDoc(collection(db, PATHS.scamChecks), {
       content,
+      sender: senderVal,
       verdict: res.verdict,
       riskScore: Math.round(res.score),
       tier: res.tier,
