@@ -17,6 +17,7 @@ from database.firebase import get_db
 from models.schema import ReportRequest, ReportResponse
 from routes.analyze import get_tier
 from service.machineLearning import predict
+from service.sourceCheck import check_source, adjust_tier, parse_source
 
 router = APIRouter()
 
@@ -108,6 +109,14 @@ def report(request: Request, body: ReportRequest, x_device_id: Optional[str] = H
     prediction, risk_level = get_tier(result["scam_probability"])
     indicators = result.get("indicators", {})
 
+    # Message origin: kept with the report so the pattern of senders and link
+    # domains can be traced. Nothing about the sender is stored for plain scans.
+    sender = (body.sender or "").strip()
+    if parse_source(sender)["kind"] == "none":   # empty or "unknown"
+        sender = ""
+    check = check_source(text, sender)
+    final_level, _ = adjust_tier(risk_level, check)
+
     doc = {
         "text": text,
         "textHash": text_hash,
@@ -120,6 +129,16 @@ def report(request: Request, body: ReportRequest, x_device_id: Optional[str] = H
             "confidence": result["confidence"],
             "reasons": indicators.get("top_features") or indicators.get("keywords") or [],
         },
+        "senderSource": sender or "unknown",
+        "senderType": check["source"]["kind"] if sender else "none",
+        "sourceCheck": {
+            "status": check["status"],
+            "entity": check["entity"],
+            "flags": check["flags"],
+            "rule": check["rule"],
+            "hosts": check["hosts"],
+        },
+        "finalRiskLevel": final_level.lower(),
         "status": "pending",
         "usedInTraining": False,
         "reportedBy": "anonymous",

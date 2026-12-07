@@ -21,6 +21,8 @@ class ReportRequest(BaseModel):
     remark:       str = Field(default="", max_length=500)
     mode:         Literal["normal", "simple"] = "normal"
     source:       Literal["mobile_app", "scan_recommendation", "report_form"] = "mobile_app"
+    # Message origin (sender ID, number, e-mail or domain). Empty means unknown.
+    sender:       Optional[str] = Field(default=None, max_length=254)
 
 
 class ScanResponse(BaseModel):
