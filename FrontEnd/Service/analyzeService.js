@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { getDeviceId } from './deviceId';
 
 // Live backend (Render). Used by every build, including Expo Go.
 // It no longer depends on your PC or its IP address.
@@ -23,13 +24,16 @@ export async function analyzeText(text, sender) {
   const s = (sender || '').trim();
   if (s) payload.sender = s;
 
+  // The per-install ID lets the server rate-limit per device (not per Wi-Fi).
+  const config = { headers: { 'X-Device-Id': await getDeviceId() } };
+
   try {
-    const response = await client.post('/analyze/', payload);
+    const response = await client.post('/analyze/', payload, config);
     return response.data;
   } catch (err) {
     // One retry for network errors / timeouts (e.g. server still waking up)
     if (!err.response) {
-      const response = await client.post('/analyze/', payload);
+      const response = await client.post('/analyze/', payload, config);
       return response.data;
     }
     throw err;

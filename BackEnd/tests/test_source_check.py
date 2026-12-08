@@ -1,6 +1,6 @@
 """Run from BackEnd/:  python -m unittest tests.test_source_check -v"""
 import unittest
-from service.sourceCheck import check_source, adjust_tier, parse_source, extract_hosts
+from service.sourceCheck import check_source, adjust_tier, parse_source, extract_hosts, asks_for_sensitive
 
 
 class SourceCheck(unittest.TestCase):
@@ -157,6 +157,65 @@ class LinkCases(unittest.TestCase):
         self.assertEqual(check_source("https://www.redcross.org.ph/donate")["status"], "verified_link")
         self.assertEqual(check_source("redcross-donate.top")["status"], "spoofed")
         self.assertEqual(check_source("Planning a booking next week")["rule"], "D")
+
+class RealEmailRegressions(unittest.TestCase):
+    """Cases taken from real legit e-mails (UnionBank, Go Rewards) and from attacks on the fixes."""
+    UB = "sf.noreply@ub.unionbankph.com"
+
+    def test_zero_width_characters_do_not_hide_links(self):
+        hosts = extract_hosts("visit www.\u200cunionbankph.\u200ccom/privacy now")
+        self.assertIn("www.unionbankph.com", hosts)
+
+    def test_bank_quoting_regulator_with_social_footer_is_verified(self):
+        text = ("Never share your OTP. SSS and traffic fines texts are fake. See www.\u200cunionbankph.\u200ccom/privacy "
+                "and https://www.bsp.gov.ph . Chat m.me/unionbankph or x.com/unionbankph")
+        c = check_source(text, self.UB)
+        self.assertEqual(c["status"], "verified")
+        self.assertTrue(c["clears"])
+        self.assertEqual(adjust_tier("HIGH", c), ("LOW", "lowered"))
+
+    def test_only_enter_otp_if_you_initiated_is_not_a_request(self):
+        self.assertFalse(asks_for_sensitive("Only enter an OTP if you personally initiated the request."))
+        self.assertTrue(asks_for_sensitive("Please enter your OTP now."))
+
+    def test_verified_sender_asking_for_otp_is_still_not_cleared(self):
+        c = check_source("Please send your OTP to verify. facebook.com/unionbankph", self.UB)
+        self.assertFalse(c["clears"])
+
+    def test_social_link_does_not_hide_a_shortener_or_phishing_host(self):
+        c = check_source("Update here http://bit.ly/abc123 and facebook.com/unionbankph", self.UB)
+        self.assertNotEqual(c["status"], "verified")
+        c = check_source("SSS update: claim at http://sss-claim.top/login and facebook.com/x", self.UB)
+        self.assertEqual(c["status"], "spoofed")
+
+    def test_free_mail_quoting_a_bank_is_still_a_mismatch(self):
+        c = check_source("UnionBank notice: confirm your account, see www.bsp.gov.ph", "someone@gmail.com")
+        self.assertEqual(c["status"], "mismatch")
+
+    def test_go_rewards_sender_is_verified(self):
+        c = check_source("Go Rewards terms updated. https://ablink.info.gorewards.com.ph/f/a/x", "marketing@news.gorewards.com.ph")
+        self.assertEqual(c["status"], "verified")
+
+    def test_percent_encoding_and_trailing_punctuation_do_not_make_fake_hosts(self):
+        h = extract_hosts("see https://www.foodpanda.ph%3futm_source%3demail and (https://billease.ph) or %40concentrix.com")
+        self.assertIn("www.foodpanda.ph", h)
+        self.assertIn("billease.ph", h)
+        self.assertNotIn("billease.ph)", h)
+        self.assertFalse(any("%" in x for x in h))
+
+    def test_own_domain_and_passing_mentions_are_not_mismatches(self):
+        # An unlisted lender quoting GCash as a payment channel, linking to its own pages
+        body = ("Your Acme Loan is due tomorrow. Pay on time to keep your limit. " * 8
+                + "You can repay through GCash or Maya. https://pay.acmeloan.ph/repay")
+        c = check_source(body, "reminder@mail.acmeloan.ph")
+        self.assertEqual(c["status"], "unverified")
+        # but a claim up front from an unlisted sender is still a mismatch
+        c = check_source("GCash: your account is suspended, verify now at https://pay.acmeloan.ph/x", "reminder@mail.acmeloan.ph")
+        self.assertEqual(c["status"], "mismatch")
+
+    def test_maya_legacy_domain_is_official(self):
+        c = check_source("Maya: payment received. https://receipts.paymaya.com/abc", "no-reply@maya.ph")
+        self.assertEqual(c["status"], "verified")
 
 
 if __name__ == "__main__":

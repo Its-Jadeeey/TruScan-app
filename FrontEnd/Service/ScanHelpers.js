@@ -74,7 +74,9 @@ export function validateSender(kind, sender) {
 
 // Network problem (no answer from the server) vs a problem on the server side.
 export function scanErrorKey(err) {
-  return err && !err.response ? 'scan.errorNet' : 'scan.errorBody';
+  if (err && !err.response) return 'scan.errorNet';
+  if (err?.response?.status === 429) return 'scan.errorBusy';
+  return 'scan.errorBody';
 }
 
 // Anything the model did not call "safe" is worth reporting.

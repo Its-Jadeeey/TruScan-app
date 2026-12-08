@@ -3,7 +3,8 @@ from pydantic import BaseModel, Field
 
 
 class ScanRequest(BaseModel):
-    text:    str
+    # Same 5000-character cap as the app's input box and as reports.
+    text:    str = Field(max_length=5000)
     user_id: Optional[str] = "anonymous"
     # Optional message origin: sender ID, phone number, e-mail address or domain.
     sender:  Optional[str] = Field(default=None, max_length=254)
@@ -21,7 +22,8 @@ class ReportRequest(BaseModel):
     remark:       str = Field(default="", max_length=500)
     mode:         Literal["normal", "simple"] = "normal"
     source:       Literal["mobile_app", "scan_recommendation", "report_form"] = "mobile_app"
-    # Message origin (sender ID, number, e-mail or domain). Empty means unknown.
+    # Message origin (sender ID, number, e-mail or domain). Required for SMS and e-mail reports;
+    # link reports have none.
     sender:       Optional[str] = Field(default=None, max_length=254)
 
 

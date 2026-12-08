@@ -4,9 +4,6 @@
 # Firestore with the Admin SDK. The app has no direct database access.
 import hashlib
 import re
-import threading
-import time
-from collections import defaultdict, deque
 from typing import Optional
 
 from fastapi import APIRouter, Header, HTTPException, Request
@@ -17,6 +14,7 @@ from database.firebase import get_db
 from models.schema import ReportRequest, ReportResponse
 from routes.analyze import get_tier
 from service.machineLearning import predict
+from service.rateLimit import enforce
 from service.sourceCheck import check_source, adjust_tier, parse_source
 
 router = APIRouter()
@@ -39,33 +37,10 @@ SCAM_CATEGORY_LABELS = {
     "charity": "Charity Donations",
 }
 
-# Simple in-memory rate limit (resets when the server restarts).
-# Each app install sends a random X-Device-Id, so the limit is per device even on
-# shared Wi-Fi. A larger per-IP limit is kept as a backstop against fake device IDs.
+# Rate limit (shared with /analyze/, see service/rateLimit.py)
 RATE_LIMIT = 10     # reports allowed per device ...
 IP_LIMIT = 60       # ... and per network address (all devices behind it) ...
 RATE_WINDOW = 600   # ... per 10 minutes
-_hits = defaultdict(deque)
-_lock = threading.Lock()
-
-
-def _client_ip(request: Request) -> str:
-    forwarded = request.headers.get("x-forwarded-for")  # set by Render's proxy
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else "unknown"
-
-
-def _allow(key: str, limit: int) -> bool:
-    now = time.time()
-    with _lock:
-        hits = _hits[key]
-        while hits and now - hits[0] > RATE_WINDOW:
-            hits.popleft()
-        if len(hits) >= limit:
-            return False
-        hits.append(now)
-        return True
 
 
 def _text_hash(text: str) -> str:
@@ -75,14 +50,8 @@ def _text_hash(text: str) -> str:
 
 @router.post("/", response_model=ReportResponse)
 def report(request: Request, body: ReportRequest, x_device_id: Optional[str] = Header(default=None)):
-    ip = _client_ip(request)
-    device = (x_device_id or "").strip()[:64]
-    if device:
-        allowed = _allow(f"dev:{device}", RATE_LIMIT) and _allow(f"ip:{ip}", IP_LIMIT)
-    else:  # older app versions send no device ID
-        allowed = _allow(f"ip:{ip}", RATE_LIMIT)
-    if not allowed:
-        raise HTTPException(status_code=429, detail="Too many reports. Please try again later.")
+    enforce(request, x_device_id, "report", RATE_LIMIT, IP_LIMIT, RATE_WINDOW,
+            "Too many reports. Please try again later.")
 
     text = body.text.strip()
     if len(text) < 5:

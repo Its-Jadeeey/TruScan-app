@@ -24,7 +24,7 @@ Decision rules
 import json
 import os
 import re
-from urllib.parse import urlparse
+from urllib.parse import urlparse, unquote
 
 _DATA_PATH = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
@@ -39,6 +39,39 @@ SHORTENERS = {
     "bit.ly", "tinyurl.com", "t.ly", "cutt.ly", "is.gd", "rebrand.ly",
     "shorturl.at", "ow.ly", "buff.ly", "tiny.cc", "s.id", "rb.gy",
 }
+# Social / messaging platforms. A bank's footer often links to its pages there. These links are
+# contact channels, not proof of anything, so they do not stop a verified sender from being verified.
+SOCIAL_HOSTS = {
+    "facebook.com", "fb.com", "m.me", "messenger.com", "x.com", "twitter.com", "instagram.com",
+    "youtube.com", "youtu.be", "linkedin.com", "tiktok.com", "t.me", "wa.me", "viber.com",
+}
+# Zero-width and soft-hyphen characters are common in real marketing e-mails (and in disguised
+# links). Left in, they split a link such as "www.<ZWNJ>bank.<ZWNJ>com" so no host is found.
+_INVISIBLE_RE = re.compile("[\u200b-\u200f\u2060\ufeff\u034f\u00ad\u180e]")
+
+
+def _clean(text):
+    return _INVISIBLE_RE.sub("", text or "")
+
+
+# Second-level labels that belong to a country code, e.g. com.ph, gov.ph, co.uk.
+_CC_SECOND = {"com", "co", "net", "org", "gov", "edu", "ac"}
+
+
+def _registrable(host):
+    """Rough registrable domain: ph.tala.co -> tala.co, shop.example.com.ph -> example.com.ph."""
+    parts = [p for p in (host or "").lower().strip(".").split(".") if p]
+    if len(parts) <= 2:
+        return ".".join(parts)
+    if len(parts[-1]) == 2 and parts[-2] in _CC_SECOND:
+        return ".".join(parts[-3:])
+    return ".".join(parts[-2:])
+
+
+def _is_social(host):
+    return any(host == d or host.endswith("." + d) for d in SOCIAL_HOSTS)
+
+
 _TLDS = (
     "com|net|org|ph|info|biz|co|io|xyz|top|site|online|club|shop|store|live|"
     "link|click|vip|icu|cc|me|app|dev|ly|gl|gd|id|to|us|uk|asia|work|support|"
@@ -63,12 +96,18 @@ _ASK_REPLY_RE = re.compile(r"\breply\s+[\"']?(yes|y|1)\b", re.I)
 _NEGATION_RE = re.compile(r"(do not|don'?t|never|huwag|wag|hindi)\s*$", re.I)
 
 
+_CONDITIONAL_RE = re.compile(r"\bif\s+you\s+(personally\s+)?(initiated|requested|started|made)\b", re.I)
+
+
 def asks_for_sensitive(text):
     """True if the message asks the reader for a secret, a payment or a 'yes' reply."""
     text = text or ""
     for rx in (_ASK_SECRET_RE, _ASK_PAY_RE, _ASK_REPLY_RE):
         for m in rx.finditer(text):
             if _NEGATION_RE.search(text[max(0, m.start() - 20):m.start()]):
+                continue
+            # "Only enter an OTP if you personally initiated the request" is advice, not a request.
+            if _CONDITIONAL_RE.search(text[m.end():m.end() + 60]) and re.search(r"\bonly\s*$", text[max(0, m.start() - 12):m.start()], re.I):
                 continue
             return True
     return False
@@ -107,10 +146,15 @@ def parse_source(raw):
 
 def extract_hosts(text):
     """Return the distinct link hosts found in the message text, in order."""
-    text = text or ""
+    # Decode %xx first: "foodpanda.ph%3futm_source" and "%40concentrix.com" must not yield fake hosts.
+    text = unquote(_clean(text))
     found = []
     for m in _URL_RE.finditer(text):
-        found.append(m.group(1).lower().split("@")[-1].split(":")[0])
+        host = m.group(1).lower().split("@")[-1].split(":")[0]
+        # keep only valid host characters: "billease.ph)" and a line-wrapped "s3-ap-" are not hosts
+        host = re.match(r"[a-z0-9.\-]*", host).group(0)
+        if "." in host.strip("."):
+            found.append(host)
     for m in _HOST_RE.finditer(text):
         found.append(m.group(1).lower())
     seen, out = set(), []
@@ -203,7 +247,8 @@ def _ind(code, severity, en, fil):
 # ───────────────────────── main check ─────────────────────────
 def check_source(text, source=None):
     """Run the verified-source check. Pure function: no I/O after import."""
-    src = parse_source(source)
+    text = _clean(text)
+    src = parse_source(_clean(source))
     hosts = extract_hosts(text)
     inds, flags = [], []
     result = {
@@ -219,7 +264,11 @@ def check_source(text, source=None):
         "rule": "D",
     }
 
-    mentioned = _mentioned_entities(text)
+    # An organisation named only in passing (a payment channel such as "pay via GCash") is not a
+    # claim. Only what the message opens with counts, unless the sender is a free e-mail account.
+    zone = text if len(text) <= 400 else text[:250]
+    mentioned = _mentioned_entities(text if src["domain"] in FREE_MAIL else zone)
+    own_domain = _registrable(src["domain"]) if src["domain"] and src["domain"] not in FREE_MAIL else None
     sender_ent = _sender_entity(src) if src["kind"] != "none" else None
     host_info = []
     for h in hosts:
@@ -242,6 +291,10 @@ def check_source(text, source=None):
     shorts = [h for h in host_info if h["shortener"]]
     unofficial = [h for h in host_info if not h["official"]]
     official_links = [h for h in host_info if h["official"]]
+    social = [h for h in unofficial if _is_social(h["host"]) and not h["lookalike"]]
+    # Links on the sender's own domain are that sender's own pages, not another brand's.
+    own = [h for h in unofficial if own_domain and _registrable(h["host"]) == own_domain and not h["lookalike"]]
+    non_social = [h for h in unofficial if h not in social and h not in own]
 
     # ── Rule A: impersonation / look-alike ──
     if spoof or sender_lookalike or punies:
@@ -273,7 +326,7 @@ def check_source(text, source=None):
         return result
 
     # ── Rule B: official source + only official links ──
-    if sender_ent and not unofficial:
+    if sender_ent and not non_social:
         flags.append("official_sender")
         label = src["value"] if src["kind"] != "email" else src["domain"]
         inds.append(_ind(
@@ -281,6 +334,13 @@ def check_source(text, source=None):
             f"The sender \"{label}\" matches the verified {sender_ent['name']} source list.",
             f"Ang nagpadala na \"{label}\" ay tugma sa listahan ng beripikadong {sender_ent['name']}.",
         ))
+        if social:
+            flags.append("social_links")
+            inds.append(_ind(
+                "social_links", "info",
+                "The message also links to social media or chat pages (" + ", ".join(h["host"] for h in social[:3]) + "). These are contact channels; confirm they belong to the real organization.",
+                "May link din ang mensahe sa social media o chat (" + ", ".join(h["host"] for h in social[:3]) + "). Ito ay mga contact channel; tiyaking sa tunay na organisasyon ang mga ito.",
+            ))
         if official_links:
             flags.append("official_links")
             inds.append(_ind(
@@ -339,7 +399,9 @@ def check_source(text, source=None):
         break
     mismatch = False
     if claimed:
-        if src["kind"] != "none" and not (sender_ent and sender_ent["id"] == claimed["id"]):
+        # A sender verified as another real organisation (e.g. a bank quoting the BSP or SSS in a
+        # fraud warning) is not a mismatch; unofficial links are still checked below.
+        if src["kind"] != "none" and not sender_ent:
             mismatch = True
             flags.append("sender_mismatch")
             if src["domain"] in FREE_MAIL:
@@ -355,13 +417,13 @@ def check_source(text, source=None):
                     f"The message mentions {claimed['name']} but the sender is not on its verified list.",
                     f"Binabanggit ng mensahe ang {claimed['name']} pero wala ang nagpadala sa beripikadong listahan nito.",
                 ))
-        if unofficial:
+        if non_social:
             mismatch = True
             flags.append("unofficial_link")
             inds.append(_ind(
                 "unofficial_link", "high",
-                f"The message mentions {claimed['name']} but links to {unofficial[0]['host']}, which is not an official domain.",
-                f"Binabanggit ng mensahe ang {claimed['name']} pero ang link ay papunta sa {unofficial[0]['host']}, na hindi opisyal na domain.",
+                f"The message mentions {claimed['name']} but links to {non_social[0]['host']}, which is not an official domain.",
+                f"Binabanggit ng mensahe ang {claimed['name']} pero ang link ay papunta sa {non_social[0]['host']}, na hindi opisyal na domain.",
             ))
     if shorts:
         flags.append("shortened_link")

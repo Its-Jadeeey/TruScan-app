@@ -1,4 +1,6 @@
-from fastapi import APIRouter, HTTPException
+from typing import Optional
+
+from fastapi import APIRouter, Header, HTTPException, Request
 from models.schema import ScanRequest, ScanResponse
 from service.machineLearning import (
     predict,
@@ -6,14 +8,25 @@ from service.machineLearning import (
     LOW_RISK_THRESHOLD,
 )
 from service.sourceCheck import check_source, adjust_tier
+from service.rateLimit import enforce
 
 router = APIRouter()
 
 _PRED = {"HIGH": "scam", "MEDIUM": "suspicious", "LOW": "safe"}
 
 
+# Scans per device / per network address / window (the app also caps input at 5000 characters)
+SCAN_LIMIT = 40
+SCAN_IP_LIMIT = 200
+SCAN_WINDOW = 600
+
+
+# A plain `def` (not `async def`): FastAPI runs it in a worker thread, so the CPU-bound
+# model call does not block every other request.
 @router.post("/", response_model=ScanResponse)
-async def analyze(request: ScanRequest):
+def analyze(http: Request, request: ScanRequest, x_device_id: Optional[str] = Header(default=None)):
+    enforce(http, x_device_id, "scan", SCAN_LIMIT, SCAN_IP_LIMIT, SCAN_WINDOW,
+            "Too many scans. Please wait a few minutes and try again.")
     text = request.text.strip()
 
     if not text or len(text) < 5:
