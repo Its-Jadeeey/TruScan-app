@@ -48,6 +48,8 @@ function BigResultBanner({ result, styles, COLORS }) {
 export default function SimpleModeScreen({ navigation }) {
   const [selectedType, setSelectedType] = useState(null);
   const [inputText, setInputText]       = useState('');
+  const [sender, setSender]             = useState('');
+  const [senderErr, setSenderErr]       = useState(false);
   const [result, setResult]             = useState(null);
   const [loading, setLoading]           = useState(false);
   // Theme: follows Light Mode even while Simple Mode is on
@@ -59,6 +61,7 @@ export default function SimpleModeScreen({ navigation }) {
   const BIG = { xs: 15, sm: 18, base: 20, md: 23, lg: 28, xl: 34, xxl: 40 };
   const selectType = (type) => {
     setSelectedType(type);
+    setSenderErr(false);
     setResult(null);
   };
   // Editing the input makes the old result stale
@@ -68,15 +71,28 @@ export default function SimpleModeScreen({ navigation }) {
   };
   const { suggestion, dismiss, accept } = usePasteboardSuggestion(autoScanPasteboard, inputText);
 
+  const onChangeSender = (txt) => {
+    setSender(txt);
+    setSenderErr(false);
+    if (result) setResult(null);
+  };
+
   const handleScan = async (textArg, typeArg) => {
     const text = typeof textArg === 'string' ? textArg : inputText;
     const type = typeof typeArg === 'string' ? typeArg : selectedType;
+    const from = type === 'link' ? '' : sender.trim();
     const check = validateInput(type, text);
     if (!check.ok) {
       Alert.alert(tr('scan.cannot'), check[copyLang], [{ text: tr('alert.ok') }]);
       return;
     }
-    const cached = getScanned(text);
+    // The sender is required for messages and e-mails (type "unknown" if not sure)
+    if (type !== 'link' && !from) {
+      setSenderErr(true);
+      return;
+    }
+    setSenderErr(false);
+    const cached = getScanned(text, from);
     if (cached) {
       setResult(cached);
       Alert.alert(tr('scan.alreadyTitle'), tr('scan.alreadyBody'));
@@ -85,12 +101,12 @@ export default function SimpleModeScreen({ navigation }) {
     setLoading(true);
     setResult(null);
     try {
-      const data = await analyzeText(text);
-      rememberScan(text, data);
+      const data = await analyzeText(text, from);
+      rememberScan(text, data, from);
       setResult(data);
       maybeShowScanAlert({
         enabled: scanAlerts, result: data, lang: copyLang,
-        onReport: () => goToReport(navigation, { text: text.trim(), tab: type, result: data }),
+        onReport: () => goToReport(navigation, { text: text.trim(), tab: type, result: data, sender: from }),
         onLearn:  () => goToEducation(navigation, 'types'),
       });
     } catch {
@@ -104,11 +120,12 @@ export default function SimpleModeScreen({ navigation }) {
     if (!sug) return;
     setSelectedType(sug.tab);
     setInputText(sug.text);
-    handleScan(sug.text, sug.tab);
+    setSender('');
+    setSenderErr(true);   // ask for the sender before scanning
   };
 
-  const scanAnother = () => { setInputText(''); setResult(null); };
-  const reportIt = () => goToReport(navigation, { text: inputText.trim(), tab: selectedType, result });
+  const scanAnother = () => { setInputText(''); setSender(''); setSenderErr(false); setResult(null); };
+  const reportIt = () => goToReport(navigation, { text: inputText.trim(), tab: selectedType, result, sender: selectedType === 'link' ? '' : sender.trim() });
   const flagged = isFlagged(result);
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -155,6 +172,22 @@ export default function SimpleModeScreen({ navigation }) {
               onChangeText={onChangeInput}
               textAlignVertical="top"
             />
+            {selectedType !== 'link' && (
+              <View style={styles.senderWrap}>
+                <Text style={[styles.senderLabel, { fontSize: BIG.sm }]}>{tr('scan.sender')}</Text>
+                <TextInput
+                  style={[styles.senderInput, { fontSize: BIG.base }]}
+                  maxLength={254}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  placeholder={tr('ph.sender')}
+                  placeholderTextColor={SIMPLE_COLORS.hint}
+                  value={sender}
+                  onChangeText={onChangeSender}
+                />
+                {senderErr && <Text style={[styles.senderErr, { fontSize: BIG.sm }]}>{tr('scan.senderErr')}</Text>}
+              </View>
+            )}
             <BigResultBanner result={result} styles={styles} COLORS={COLORS} />
             <TouchableOpacity
               style={[styles.bigScanBtn, loading && styles.bigScanBtnDisabled]}
@@ -233,6 +266,13 @@ const makeStyles = (SIMPLE_COLORS) => StyleSheet.create({
     borderRadius: RADIUS.lg, padding: SPACING.lg, minHeight: 140, flexGrow: 1,
     color: SIMPLE_COLORS.ink, lineHeight: 30, marginBottom: SPACING.md, ...SHADOW.card,
   },
+  senderWrap:  { marginBottom: SPACING.md },
+  senderLabel: { color: SIMPLE_COLORS.muted, fontWeight: '800', marginBottom: 6 },
+  senderInput: {
+    backgroundColor: SIMPLE_COLORS.surface, borderWidth: 2, borderColor: SIMPLE_COLORS.border2,
+    borderRadius: RADIUS.lg, paddingHorizontal: SPACING.lg, paddingVertical: 14, color: SIMPLE_COLORS.ink,
+  },
+  senderErr:   { color: SIMPLE_COLORS.scam, fontWeight: '700', marginTop: 6 },
   bigScanBtn: {
     backgroundColor: SIMPLE_COLORS.primary, borderRadius: RADIUS.lg,
     paddingVertical: SPACING.lg, alignItems: 'center', justifyContent: 'center',

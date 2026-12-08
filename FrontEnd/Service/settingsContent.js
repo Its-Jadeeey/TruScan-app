@@ -16,13 +16,39 @@ export const SETTINGS_CONTENT = {
     ],
     privacy: `TruScan does not require an account and does not collect your name, phone number, or email address.
 
-Message text you scan (but don't report) is sent only to the analysis server to produce a result and is not stored.
+Message text and the sender you scan (but don't report) are sent only to the analysis server to produce a result and are not stored.
 
-When you choose to submit a report, the message text, the type and category you picked, and your optional remark are saved anonymously in the community database for review by the TruScan administrators. Please remove personal details, such as your own phone number, account numbers, or passwords, before reporting.
+When you choose to submit a report, the message text, the sender you entered, the type and category you picked, and your optional remark are saved anonymously in the community database for review by the TruScan administrators. Please remove personal details, such as your own phone number, account numbers, or passwords, before reporting.
 
 To limit abuse, the server briefly counts requests per network address in its memory. This is not saved in the database.
 
 We do not sell or share any data with third parties. Report data is used solely to improve scam detection accuracy and to warn others about active scam patterns.`,
+    limits: `SCOPE
+TruScan analyzes text that you paste: the body of an SMS or an e-mail, a web link, and the sender (the SMS sender name or number, or the e-mail address). It covers fifteen scam categories: financial and e-wallet, government impersonation, delivery courier, job task, lottery prize, online shopping, investment, phishing link, smishing SMS, romance, personal impersonation, online loan, travel accommodation, SIM swap and charity donation scams. It supports English, Tagalog and Taglish. TruScan is an informative security utility for general users, and a separate web Admin Panel is used by administrators to review reports.
+
+MODEL
+- The result comes from a TF-IDF and Linear Support Vector Machine model that reads the wording of a message. It only knows the words and phrases it learned from its training data.
+- The model was trained offline on a fixed dataset. It does not learn from your scans. New scam wording may be missed until administrators verify reports and the model is retrained and redeployed.
+- The confidence is the model's probability estimate, not a guarantee. The High, Medium and Low cutoffs apply only to the dataset and model version used in this study.
+- Only English, Tagalog and Taglish are supported. Other Philippine languages are not.
+
+PROCESS
+- For messages and e-mails you must enter the sender (type "unknown" if you are not sure). A link is checked by its own web address.
+- After the model gives its score, a source check compares the sender and the link domains with a list of verified sources. A verified sender lowers the risk to Low only when the message has no unofficial links and does not ask for an OTP, PIN, password, payment or reply. Otherwise the risk is capped at Medium.
+- The source check cannot detect a spoofed sender. It does not check full e-mail headers, attachments or sender authentication. Its list only covers sources the researchers could confirm and must be updated when organizations change their names or domains.
+- A link on an official domain is not proof of safety when the website lets other people publish pages.
+- Reports are not verified automatically. An administrator reviews each report, and verified reports are used to retrain the model offline.
+
+SYSTEM
+- An internet connection is required. Nothing is classified offline.
+- TruScan does not read your SMS inbox, intercept messages or calls, or block anything. It does not handle payments or transfers.
+- The app is an Android APK distributed outside app stores. An iOS version is outside this study.
+- Anything outside the fifteen categories is out of scope, such as scams by voice call, malicious apps, QR codes, deepfakes, and messages that exist only as images or screenshots.
+
+USERS AND ADMINISTRATORS
+- A result is a guide, not a guarantee. Verify anything that involves money or personal details through the official app or website.
+- The app has no accounts and does not store scanned messages. Only reports you choose to submit are saved, anonymously.
+- Administrators review reports and set the final label. Their decisions are limited to the reports they have reviewed.`,
     terms: `By using TruScan, you agree to use the app responsibly and to submit reports in good faith to help protect the community.
 
 TruScan provides scam-likelihood analysis as a helpful guide, not a guarantee. Always use your own judgment before acting on a message, and verify anything financial through official channels.
@@ -32,9 +58,9 @@ Submitting false or malicious reports, or attempting to disrupt the service, may
 TruScan is provided "as is" without warranty of any kind. The developers are not liable for losses resulting from scams that were not detected, or from decisions made based on app results.`,
     about: `TruScan v1.1.0
 
-A Mobile Application Intrusion Detection System for Scam and Phishing in the Filipino Context.
+A mobile application for scam and phishing content detection using an AI-based Risk Analyzer for Filipino users.
 
-Developed as a thesis project. Uses a machine learning model combined with keyword analysis to detect Taglish scam patterns across SMS, email, and links.
+Developed as a thesis project. Uses a TF-IDF and Linear SVM model combined with a verified-source check to rate messages and links as High, Medium or Low risk.
 
 Tech stack: React Native, FastAPI + Scikit-learn, Firebase Firestore.`,
   },
@@ -53,13 +79,39 @@ Tech stack: React Native, FastAPI + Scikit-learn, Firebase Firestore.`,
     ],
     privacy: `Hindi nangangailangan ng account ang TruScan at hindi nito kinokolekta ang iyong pangalan, numero ng telepono, o email address.
 
-Ang teksto ng mensaheng sinuri mo (pero hindi iniulat) ay ipinapadala lamang sa server na nagsusuri para makakuha ng resulta at hindi sine-save.
+Ang teksto ng mensahe at ang nagpadala na sinuri mo (pero hindi iniulat) ay ipinapadala lamang sa server na nagsusuri para makakuha ng resulta at hindi sine-save.
 
-Kapag pinili mong magsumite ng ulat, ang teksto ng mensahe, ang uri at kategoryang pinili mo, at ang opsyonal mong puna ay sine-save nang hindi nagpapakilala sa database ng komunidad para suriin ng mga tagapamahala ng TruScan. Alisin muna ang mga personal na detalye, tulad ng sarili mong numero ng telepono, numero ng account, o password, bago mag-ulat.
+Kapag pinili mong magsumite ng ulat, ang teksto ng mensahe, ang nagpadalang inilagay mo, ang uri at kategoryang pinili mo, at ang opsyonal mong puna ay sine-save nang hindi nagpapakilala sa database ng komunidad para suriin ng mga tagapamahala ng TruScan. Alisin muna ang mga personal na detalye, tulad ng sarili mong numero ng telepono, numero ng account, o password, bago mag-ulat.
 
 Para maiwasan ang pang-aabuso, saglit na binibilang ng server sa memorya nito ang mga kahilingan ayon sa network address. Hindi ito sine-save sa database.
 
 Hindi namin ibinebenta o ibinabahagi ang anumang data sa ibang partido. Ang data ng ulat ay ginagamit lamang para mapabuti ang pagtuklas ng panloloko at para balaan ang iba tungkol sa mga kasalukuyang panloloko.`,
+    limits: `SAKLAW
+Sinusuri ng TruScan ang tekstong inilagay mo: ang laman ng SMS o e-mail, isang web link, at ang nagpadala (ang pangalan o numero ng nagpadala ng SMS, o ang e-mail address). Sakop nito ang labinlimang kategorya ng panloloko: pinansyal at e-wallet, pagpapanggap na ahensya ng gobyerno, padalang courier, alok na trabaho, premyo sa loterya, online na pamimili, pamumuhunan, phishing na link, smishing na SMS, pag-ibig, pagpapanggap bilang ibang tao, online na pautang, biyahe at tuluyan, SIM swap, at donasyon sa kawanggawa. Sinusuportahan nito ang English, Tagalog at Taglish. Ang TruScan ay isang impormatibong gamit pangseguridad para sa mga karaniwang user, at may hiwalay na web Admin Panel na ginagamit ng mga tagapamahala para suriin ang mga ulat.
+
+MODELO
+- Ang resulta ay galing sa TF-IDF at Linear Support Vector Machine model na bumabasa sa mga salita ng mensahe. Ang alam lamang nito ay ang mga salita at parirala mula sa training data nito.
+- Sinanay ang modelo offline sa isang takdang dataset. Hindi ito natututo mula sa mga ini-scan mo. Maaaring hindi matuklasan ang bagong anyo ng panloloko hangga't hindi napapatunayan ng mga tagapamahala ang mga ulat at nasasanay muli at nai-deploy muli ang modelo.
+- Ang kumpiyansa ay tantiya ng probabilidad ng modelo, hindi garantiya. Ang mga hangganan ng Mataas, Katamtaman at Mababa ay umaangkop lamang sa dataset at bersyon ng modelong ginamit sa pag-aaral na ito.
+- English, Tagalog at Taglish lamang ang sinusuportahan. Hindi kasama ang ibang wika sa Pilipinas.
+
+PROSESO
+- Para sa mga mensahe at e-mail, kailangan mong ilagay ang nagpadala (i-type ang "unknown" kung hindi sigurado). Ang link ay sinusuri ayon sa sarili nitong web address.
+- Pagkatapos ng iskor ng modelo, inihahambing ng source check ang nagpadala at ang mga domain ng link sa listahan ng mga beripikadong pinagmulan. Ibinababa lamang sa Mababa ang panganib ng beripikadong nagpadala kapag walang hindi-opisyal na link ang mensahe at hindi ito humihingi ng OTP, PIN, password, bayad o sagot. Kung hindi, hanggang Katamtaman lamang ang panganib.
+- Hindi natutukoy ng source check ang pekeng nagpadala. Hindi nito sinusuri ang buong e-mail header, attachment o authentication ng nagpadala. Ang listahan nito ay sumasaklaw lamang sa mga pinagmulang napatunayan ng mga mananaliksik at kailangang i-update kapag nagbago ang pangalan o domain ng mga organisasyon.
+- Hindi patunay ng kaligtasan ang link sa opisyal na domain kung pinapayagan ng website ang ibang tao na mag-publish ng pahina.
+- Hindi awtomatikong napapatunayan ang mga ulat. Sinusuri ng tagapamahala ang bawat ulat, at ang mga napatunayang ulat ay ginagamit para sanayin muli ang modelo offline.
+
+SISTEMA
+- Kailangan ng internet connection. Walang sinusuri nang offline.
+- Hindi binabasa ng TruScan ang SMS inbox mo, hindi nito hinaharang ang mga mensahe o tawag, at wala itong ibina-block. Hindi ito humahawak ng bayad o paglilipat ng pera.
+- Ang app ay isang Android APK na ipinamamahagi sa labas ng mga app store. Labas sa pag-aaral na ito ang iOS na bersyon.
+- Labas sa saklaw ang anumang hindi kabilang sa labinlimang kategorya, tulad ng panloloko sa tawag, mapaminsalang app, QR code, deepfake, at mga mensaheng larawan o screenshot lamang.
+
+MGA USER AT TAGAPAMAHALA
+- Gabay ang resulta, hindi garantiya. Patunayan ang anumang may kinalaman sa pera o personal na detalye sa opisyal na app o website.
+- Walang account ang app at hindi nito sine-save ang mga ini-scan na mensahe. Ang mga ulat lamang na pinili mong isumite ang sine-save, nang hindi nagpapakilala.
+- Sinusuri ng mga tagapamahala ang mga ulat at itinatakda ang pinal na label. Limitado ang kanilang desisyon sa mga ulat na nasuri nila.`,
     terms: `Sa paggamit ng TruScan, sumasang-ayon kang gamitin ang app nang responsable at magsumite ng ulat nang may mabuting hangarin para protektahan ang komunidad.
 
 Nagbibigay ang TruScan ng pagsusuri sa posibilidad ng panloloko bilang gabay, hindi bilang garantiya. Gamitin palagi ang sarili mong pagpapasya bago kumilos sa isang mensahe, at patunayan ang anumang may kinalaman sa pera sa opisyal na paraan.
@@ -69,9 +121,9 @@ Ang pagsusumite ng huwad o mapaminsalang ulat, o pagtatangkang sirain ang serbis
 Ibinibigay ang TruScan nang "kung ano ito" na walang anumang garantiya. Hindi mananagot ang mga developer sa mga pagkalugi mula sa mga panloloko na hindi natuklasan, o sa mga desisyong ibinase sa resulta ng app.`,
     about: `TruScan v1.1.0
 
-Isang Mobile Application na Intrusion Detection System para sa Panloloko at Phishing sa Konteksto ng mga Pilipino.
+Isang mobile application para sa pagtuklas ng panloloko at phishing gamit ang AI-based Risk Analyzer para sa mga Pilipino.
 
-Binuo bilang proyektong tesis. Gumagamit ng machine learning model at pagsusuri ng mga keyword para tuklasin ang mga Taglish na panloloko sa SMS, email, at link.
+Binuo bilang proyektong tesis. Gumagamit ng TF-IDF at Linear SVM model na sinamahan ng pagsusuri ng beripikadong pinagmulan para markahang Mataas, Katamtaman o Mababa ang panganib ng mga mensahe at link.
 
 Mga gamit: React Native, FastAPI + Scikit-learn, Firebase Firestore.`,
   },

@@ -163,6 +163,7 @@ export default function SettingsScreen({ navigation }) {
   const [showPrivacy, setShowPrivacy]   = useState(false);
   const [showTerms, setShowTerms]       = useState(false);
   const [showAbout, setShowAbout]       = useState(false);
+  const [showLimits, setShowLimits]     = useState(false);
 
   const currentLangLabel = LANGUAGES.find(l => l.code === language)?.label || 'English';
 
@@ -249,6 +250,11 @@ export default function SettingsScreen({ navigation }) {
             right={<Chevron color={COLORS.muted} />}
           />
           <SettingRow
+            icon="📋" label={tr('set.limits')} sub={tr('set.limitsSub')} fontSize={fontSize} styles={styles}
+            onPress={() => setShowLimits(true)}
+            right={<Chevron color={COLORS.muted} />}
+          />
+          <SettingRow
             icon="🔒" label={tr('set.privacy')} fontSize={fontSize} styles={styles}
             onPress={() => setShowPrivacy(true)}
             right={<Chevron color={COLORS.muted} />}
@@ -277,6 +283,10 @@ export default function SettingsScreen({ navigation }) {
       <InfoModal
         visible={showPrivacy} onClose={() => setShowPrivacy(false)}
         title={tr('set.privacy')} text={SETTINGS_CONTENT[lang].privacy} COLORS={COLORS} fontSize={fontSize}
+      />
+      <InfoModal
+        visible={showLimits} onClose={() => setShowLimits(false)}
+        title={tr('set.limits')} text={SETTINGS_CONTENT[lang].limits} COLORS={COLORS} fontSize={fontSize}
       />
       <InfoModal
         visible={showTerms} onClose={() => setShowTerms(false)}

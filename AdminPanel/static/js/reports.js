@@ -220,6 +220,14 @@ async function openCase(id) {
   const st = statusOf(s);
   const risk = riskOf(s);
   const reasons = s.mlPrediction?.reasons || [];
+  // Risk after the verified-source check (saved by the backend as finalRiskLevel). The
+  // "Mobile app result" above is the model's own level, so show both when they differ.
+  const finalRisk = String(s.finalRiskLevel || "").toLowerCase();
+  const normRisk = (r) => (r === "safe" ? "low" : r);
+  const sourceAdjusted =
+    finalRisk && normRisk(finalRisk) !== normRisk(risk)
+      ? `<span class="muted-note">After source check: <strong>${escapeHtml(capitalize(finalRisk))}</strong> (model: ${escapeHtml(capitalize(risk))})</span>`
+      : "";
   const reviewed = st !== "pending";
   const defaultLabel = s.finalLabel || modelLabel(s);
   const typeOptions = SCAM_TYPES.map(
@@ -246,6 +254,7 @@ async function openCase(id) {
       <span class="risk-tag ${escapeHtml(risk)}">${escapeHtml(t(capitalize(risk)))}</span>
       <span>${escapeHtml(t("Confidence"))}: <strong>${s.mlPrediction?.confidence ?? "—"}%</strong></span>
       <span>${escapeHtml(t("Category"))}: <strong>${escapeHtml(capitalize(s.category || ""))}</strong></span>
+      ${sourceAdjusted}
     </div>
     ${reasons.length ? `<ul class="reason-list">${reasons.map((r) => `<li>${escapeHtml(r)}</li>`).join("")}</ul>` : ""}
 

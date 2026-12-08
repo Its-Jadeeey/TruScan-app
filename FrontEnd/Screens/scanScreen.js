@@ -155,6 +155,7 @@ export default function ScanScreen({ navigation }) {
   const [activeTab, setActiveTab]   = useState('message');
   const [inputText, setInputText]   = useState('');
   const [sender, setSender]         = useState('');
+  const [senderErr, setSenderErr]   = useState(false);
   const [result, setResult]         = useState(null);
   const [loading, setLoading]       = useState(false);
   const scrollRef = useRef(null);
@@ -166,6 +167,12 @@ export default function ScanScreen({ navigation }) {
     const tab  = typeof tabArg  === 'string' ? tabArg  : activeTab;
     // the link tab has no sender; the pasteboard banner passes its own ('')
     const from = tab === 'link' ? '' : (typeof senderArg === 'string' ? senderArg : sender).trim();
+    // The sender is required on the message and email tabs (type "unknown" if not sure).
+    if (tab !== 'link' && !from) {
+      setSenderErr(true);
+      return;
+    }
+    setSenderErr(false);
     const check = validateInput(tab, text);
     if (!check.ok) {
       Alert.alert(tr('scan.cannot'), check[copyLang]);
@@ -185,7 +192,7 @@ export default function ScanScreen({ navigation }) {
       setResult(data);
       maybeShowScanAlert({
         enabled: scanAlerts, result: data, lang: copyLang,
-        onReport: () => goToReport(navigation, { text: text.trim(), tab, result: data }),
+        onReport: () => goToReport(navigation, { text: text.trim(), tab, result: data, sender: from }),
         onLearn:  () => goToEducation(navigation, 'types'),
       });
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 300);
@@ -206,15 +213,16 @@ export default function ScanScreen({ navigation }) {
     setActiveTab(sug.tab);
     setInputText(sug.text);
     setSender('');
-    handleScan(sug.text, sug.tab, '');
+    setSenderErr(true);   // ask for the sender before scanning
   };
 
   const onChangeSender = (txt) => {
     setSender(txt);
+    setSenderErr(false);
     if (result) setResult(null);
   };
-  const scanAnother = () => { setInputText(''); setSender(''); setResult(null); };
-  const reportIt = () => goToReport(navigation, { text: inputText.trim(), tab: activeTab, result });
+  const scanAnother = () => { setInputText(''); setSender(''); setSenderErr(false); setResult(null); };
+  const reportIt = () => goToReport(navigation, { text: inputText.trim(), tab: activeTab, result, sender: activeTab === 'link' ? '' : sender.trim() });
   const flagged = isFlagged(result);
   const changeTab = (key) => {
     setActiveTab(key);
@@ -288,6 +296,7 @@ export default function ScanScreen({ navigation }) {
               value={sender}
               onChangeText={onChangeSender}
             />
+            {senderErr && <Text style={styles.senderErr}>{tr('scan.senderErr')}</Text>}
           </View>
         )}
         {/* Scan Now button */}
@@ -372,6 +381,7 @@ const makeStyles = (COLORS) => StyleSheet.create({
     borderRadius: RADIUS.md, paddingHorizontal: SPACING.md, paddingVertical: 12, color: COLORS.ink,
   },
   srcStatus:   { fontWeight: '800', marginBottom: 6 },
+  senderErr: { color: COLORS.scam, fontSize: 11, fontWeight: '600', marginTop: 6 },
   scanBtn: {
     flexDirection: 'row', gap: 8, backgroundColor: COLORS.primary,
     borderRadius: RADIUS.md, paddingVertical: 15,

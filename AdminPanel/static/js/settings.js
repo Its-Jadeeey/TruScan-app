@@ -165,6 +165,45 @@ const DOCS = {
       <h3 class="modal-h">Cases the model got wrong</h3>
       <p>When your final label differs from the model's, the case is counted under <strong>Model Corrections</strong>. These are the most valuable rows for retraining.</p>`,
   },
+  limits: {
+    title: "Scope & Limitations",
+    html: `
+      <h3 class="modal-h">Scope</h3>
+      <p>TruScan analyzes text that users paste: the body of an SMS or e-mail, a web link, and the sender (SMS sender name or number, or e-mail address). It covers fifteen scam categories: financial and e-wallet, government impersonation, delivery courier, job task, lottery prize, online shopping, investment, phishing link, smishing SMS, romance, personal impersonation, online loan, travel accommodation, SIM swap and charity donation scams, in English, Tagalog and Taglish. Two roles use the system: general users, who scan messages and may submit anonymous reports, and administrators, who review and verify reports in this panel.</p>
+
+      <h3 class="modal-h">Model</h3>
+      <ul class="doc-list">
+        <li>Results come from a TF-IDF and Linear Support Vector Machine model that reads the wording of a message. It only knows what it learned from its training data.</li>
+        <li>The model is trained offline on a fixed dataset and does not learn from scans or from this panel. Verified reports are exported, the model is retrained offline, and the backend is redeployed.</li>
+        <li>Confidence is the model's probability estimate, not a guarantee. The High, Medium and Low cutoffs apply only to the dataset and model version used in this study.</li>
+        <li>Only English, Tagalog and Taglish are supported.</li>
+      </ul>
+
+      <h3 class="modal-h">Process</h3>
+      <ul class="doc-list">
+        <li>Users must enter the sender for messages and e-mails ("unknown" if not sure). Links are checked by their own domain. The sender is saved with each report.</li>
+        <li>After the model scores the text, a source check compares the sender and link domains with the verified-source list. A verified sender lowers the risk to Low only when the message has no unofficial links and does not ask for an OTP, PIN, password, payment or reply. Otherwise it is capped at Medium.</li>
+        <li>The source check cannot detect a spoofed sender and does not validate e-mail headers, attachments or sender authentication. The list covers only sources the researchers could confirm and must be maintained.</li>
+        <li>A link on an official domain is not proof of safety when the site lets other people publish pages.</li>
+        <li>Reports are not verified automatically. An administrator reviews each case and sets the final label.</li>
+      </ul>
+
+      <h3 class="modal-h">System</h3>
+      <ul class="doc-list">
+        <li>An internet connection to the cloud backend is required. Nothing is classified offline.</li>
+        <li>TruScan does not read the device's SMS inbox, intercept messages or calls, block anything, or handle payments.</li>
+        <li>The mobile app is an Android APK distributed outside app stores. iOS is outside this study.</li>
+        <li>Out of scope: scams by voice call, malicious apps, QR codes, deepfakes, messages that exist only as images, and any category outside the fifteen above.</li>
+      </ul>
+
+      <h3 class="modal-h">Reading the results in Reports</h3>
+      <ul class="doc-list">
+        <li><strong>Mobile app result</strong> is what the model scored when the report was received. When a verified sender changed the level, the source-adjusted level is shown next to it.</li>
+        <li><strong>Re-run ML check</strong> scores the text again with the current model and the sender saved on the report. The numbers can differ because the sender is now included, the model was retrained, or the backend was unreachable and a simple keyword estimate was used. The result says which source produced it.</li>
+        <li>Confidence is the highest class probability of the model. The risk score is the probability that the text is a scam.</li>
+      </ul>
+      <p class="muted-note">Same list of items as the scope and delimitations in Chapter I.</p>`,
+  },
   privacy: {
     title: "Privacy Policy",
     html: `
@@ -173,7 +212,7 @@ const DOCS = {
         <li><strong>Voluntary reports.</strong> A message is stored for review only when the user chooses to report it.</li>
         <li><strong>Used for safety.</strong> Reports are used to improve scam detection and model retraining, and for community safety statistics.</li>
         <li><strong>Personal details.</strong> Reports should not contain more personal information than needed. Admins should not copy report text outside this panel except in the training export.</li>
-        <li><strong>Anonymous by default.</strong> Reports are stored without the reporter's name.</li>
+        <li><strong>Anonymous by default.</strong> Reports are stored without the reporter's name. The sender the user entered is stored with the report so message origins can be traced.</li>
         <li><strong>Admin actions are logged</strong> in the Activity Log (who verified, rejected, or exported what).</li>
       </ul>
       <p class="muted-note">Draft text for the capstone prototype. Have it reviewed before any public release.</p>`,

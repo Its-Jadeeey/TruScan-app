@@ -83,9 +83,10 @@ export function inferScamCategory(text, tab) {
 }
 
 // Everything the Report screen needs to pre-fill itself from a scan.
-export function buildReportPrefill({ text, tab, result }) {
+export function buildReportPrefill({ text, tab, result, sender }) {
   return {
     text,
+    sender: sender || '',
     type: reportTypeFromTab(tab),
     category: inferScamCategory(text, tab),
     channel: channelFromTab(tab),
