@@ -30,17 +30,51 @@ export function validateInput(kind, text) {
       fil: 'Hindi ito mukhang link. Ilagay lamang ang URL (hal. https://example.com o bit.ly/abc123). Para sa teksto, gamitin ang tab na Mensahe.',
     };
   }
-  if (kind === 'email' && !looksLikeEmail(t)) {
-    return {
-      ok: false,
-      en: 'That does not look like an email. Include the sender or recipient address (it must contain "@", like name@example.com).',
-      fil: 'Hindi ito mukhang email. Isama ang email address ng nagpadala o tatanggap (dapat may "@", hal. name@example.com).',
-    };
-  }
   if (t.length < 5) {
     return { ok: false, en: 'Text is too short to analyze.', fil: 'Masyadong maikli para masuri.' };
   }
   return { ok: true };
+}
+
+// ── Sender / origin ──────────────────────────────────────────────────────────
+// The sender must be typed for messages and e-mails. "unknown" style answers are
+// not accepted: the source check needs a real origin, and a legitimate message
+// from an unknown origin would otherwise be scored on its wording alone.
+const UNKNOWN_WORDS = new Set([
+  'unknown', 'unkown', 'unknwn', 'n/a', 'na', 'none', 'null', 'nil', 'wala', 'walang', 'hindi alam',
+  'di alam', 'hindi ko alam', 'di ko alam', 'not sure', 'idk', 'anonymous', '-', '--', '?', '??',
+]);
+const FULL_EMAIL_RE = /^[^\s@<>()]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,24}$/;
+
+// Standard Philippine mobile number: 11 digits (09XXXXXXXXX) or the international
+// form +63 9XXXXXXXXX / 639XXXXXXXXX. Spaces, dashes and brackets are ignored.
+export function isValidPhMobile(text) {
+  const d = (text || '').replace(/[\s\-().]/g, '');
+  return /^09\d{9}$/.test(d) || /^(\+63|63)9\d{9}$/.test(d);
+}
+
+export function isValidEmailAddress(text) {
+  return FULL_EMAIL_RE.test((text || '').trim());
+}
+
+// kind: 'message' | 'email'   ->   { ok, key }   (key = i18n key of the error text)
+export function validateSender(kind, sender) {
+  const s = (sender || '').trim();
+  if (!s || UNKNOWN_WORDS.has(s.toLowerCase())) return { ok: false, key: 'scan.senderErr' };
+  if (kind === 'email') {
+    return isValidEmailAddress(s) ? { ok: true } : { ok: false, key: 'scan.senderErrEmail' };
+  }
+  // SMS: a sender name, a mobile number, an e-mail address or a domain
+  if (!/[A-Za-z]/.test(s)) {
+    // No letters: it is a phone number, so it must be a standard PH mobile number
+    return isValidPhMobile(s) ? { ok: true } : { ok: false, key: 'scan.senderErrPhone' };
+  }
+  return s.length >= 2 ? { ok: true } : { ok: false, key: 'scan.senderErr' };
+}
+
+// Network problem (no answer from the server) vs a problem on the server side.
+export function scanErrorKey(err) {
+  return err && !err.response ? 'scan.errorNet' : 'scan.errorBody';
 }
 
 // Anything the model did not call "safe" is worth reporting.

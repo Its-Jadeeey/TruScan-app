@@ -1,7 +1,7 @@
 //// TruScan/FrontEnd/Screens/scanScreen.js
 // Main scan screen — hero header, message/email/link tabs, big CTA, "How it works"
 // Re-themes to light or dark based on Light Mode.
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView,
   StyleSheet, ActivityIndicator, Alert,
@@ -11,7 +11,7 @@ import { useApp }           from '../Context/AppContext';
 import { analyzeText }      from '../Service/analyzeService';
 import { getScanned, rememberScan } from '../Service/scanCache';
 import { useLang } from '../Service/i18n';
-import { validateInput, isFlagged, goToReport, goToEducation } from '../Service/ScanHelpers';
+import { validateInput, validateSender, scanErrorKey, isFlagged, goToReport, goToEducation } from '../Service/ScanHelpers';
 import SuspiciousCard    from '../Components/SuspiciousCard';
 import PasteboardBanner  from '../Components/PasteboardBanner';
 import { usePasteboardSuggestion } from '../Service/pasteboard';
@@ -155,7 +155,8 @@ export default function ScanScreen({ navigation }) {
   const [activeTab, setActiveTab]   = useState('message');
   const [inputText, setInputText]   = useState('');
   const [sender, setSender]         = useState('');
-  const [senderErr, setSenderErr]   = useState(false);
+  const [senderErr, setSenderErr]   = useState('');   // i18n key of the sender error, '' = none
+  const [slow, setSlow]             = useState(false);
   const [result, setResult]         = useState(null);
   const [loading, setLoading]       = useState(false);
   const scrollRef = useRef(null);
@@ -167,17 +168,20 @@ export default function ScanScreen({ navigation }) {
     const tab  = typeof tabArg  === 'string' ? tabArg  : activeTab;
     // the link tab has no sender; the pasteboard banner passes its own ('')
     const from = tab === 'link' ? '' : (typeof senderArg === 'string' ? senderArg : sender).trim();
-    // The sender is required on the message and email tabs (type "unknown" if not sure).
-    if (tab !== 'link' && !from) {
-      setSenderErr(true);
-      return;
-    }
-    setSenderErr(false);
     const check = validateInput(tab, text);
     if (!check.ok) {
       Alert.alert(tr('scan.cannot'), check[copyLang]);
       return;
     }
+    // The origin must be typed on the message and email tabs; an e-mail needs a valid address.
+    if (tab !== 'link') {
+      const sv = validateSender(tab, from);
+      if (!sv.ok) {
+        setSenderErr(sv.key);
+        return;
+      }
+    }
+    setSenderErr('');
     const cached = getScanned(text, from);
     if (cached) {
       setResult(cached);
@@ -197,7 +201,7 @@ export default function ScanScreen({ navigation }) {
       });
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 300);
     } catch (e) {
-      Alert.alert(tr('scan.errorTitle'), tr('scan.errorBody'));
+      Alert.alert(tr('scan.errorTitle'), tr(scanErrorKey(e)));
     } finally {
       setLoading(false);
     }
@@ -213,21 +217,28 @@ export default function ScanScreen({ navigation }) {
     setActiveTab(sug.tab);
     setInputText(sug.text);
     setSender('');
-    setSenderErr(true);   // ask for the sender before scanning
+    setSenderErr('scan.senderErr');   // ask for the origin before scanning
   };
 
   const onChangeSender = (txt) => {
     setSender(txt);
-    setSenderErr(false);
+    setSenderErr('');
     if (result) setResult(null);
   };
-  const scanAnother = () => { setInputText(''); setSender(''); setSenderErr(false); setResult(null); };
+  const scanAnother = () => { setInputText(''); setSender(''); setSenderErr(''); setResult(null); };
   const reportIt = () => goToReport(navigation, { text: inputText.trim(), tab: activeTab, result, sender: activeTab === 'link' ? '' : sender.trim() });
   const flagged = isFlagged(result);
   const changeTab = (key) => {
     setActiveTab(key);
     setResult(null);
+    setSenderErr('');
   };
+  // Free Render servers sleep: tell the user why a scan is taking long.
+  useEffect(() => {
+    if (!loading) { setSlow(false); return undefined; }
+    const id = setTimeout(() => setSlow(true), 8000);
+    return () => clearTimeout(id);
+  }, [loading]);
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView
@@ -282,7 +293,7 @@ export default function ScanScreen({ navigation }) {
             {inputText.length}/{MAX_CHARS}
           </Text>
         </View>
-        {/* Sender (optional): lets the source check verify who sent it */}
+        {/* Sender (required): the origin the source check verifies */}
         {activeTab !== 'link' && (
           <View style={styles.senderWrap}>
             <Text style={[styles.senderLabel, { fontSize: fontSize.xs }]}>{tr('scan.sender')}</Text>
@@ -291,12 +302,13 @@ export default function ScanScreen({ navigation }) {
               maxLength={254}
               autoCapitalize="none"
               autoCorrect={false}
-              placeholder={tr('ph.sender')}
+              keyboardType={activeTab === 'email' ? 'email-address' : 'default'}
+              placeholder={tr(activeTab === 'email' ? 'ph.senderEmail' : 'ph.sender')}
               placeholderTextColor={COLORS.hint}
               value={sender}
               onChangeText={onChangeSender}
             />
-            {senderErr && <Text style={styles.senderErr}>{tr('scan.senderErr')}</Text>}
+            {!!senderErr && <Text style={styles.senderErr}>{tr(senderErr)}</Text>}
           </View>
         )}
         {/* Scan Now button */}
@@ -316,6 +328,9 @@ export default function ScanScreen({ navigation }) {
             )
           }
         </TouchableOpacity>
+        {loading && slow && (
+          <Text style={[styles.slowHint, { fontSize: fontSize.xs }]}>{tr('scan.slow')}</Text>
+        )}
         {/* Result */}
         <RiskBanner result={result} fontSize={fontSize} COLORS={COLORS} styles={styles} />
         {flagged && (
@@ -382,6 +397,7 @@ const makeStyles = (COLORS) => StyleSheet.create({
   },
   srcStatus:   { fontWeight: '800', marginBottom: 6 },
   senderErr: { color: COLORS.scam, fontSize: 11, fontWeight: '600', marginTop: 6 },
+  slowHint:  { color: COLORS.muted, textAlign: 'center', marginTop: SPACING.sm, lineHeight: 18 },
   scanBtn: {
     flexDirection: 'row', gap: 8, backgroundColor: COLORS.primary,
     borderRadius: RADIUS.md, paddingVertical: 15,

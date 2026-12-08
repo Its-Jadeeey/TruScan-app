@@ -112,7 +112,19 @@ def report(request: Request, body: ReportRequest, x_device_id: Optional[str] = H
     # Message origin: kept with the report so the pattern of senders and link
     # domains can be traced. Nothing about the sender is stored for plain scans.
     sender = (body.sender or "").strip()
-    if parse_source(sender)["kind"] == "none":   # empty or "unknown"
+    kind = parse_source(sender)["kind"]
+    # The origin is required for SMS and e-mail reports ("unknown" is not accepted),
+    # and an e-mail report needs a valid e-mail address as its sender.
+    if body.channel in ("sms", "email"):
+        if kind == "none":
+            raise HTTPException(status_code=422, detail="Please type the origin of this message.")
+        if body.channel == "email" and kind != "email":
+            raise HTTPException(status_code=422, detail="Please type the sender's valid e-mail address.")
+    if body.channel in ("sms", "email") and kind == "phone":
+        digits = re.sub(r"[\s\-().]", "", sender)
+        if not re.fullmatch(r"09\d{9}|(\+63|63)9\d{9}", digits):
+            raise HTTPException(status_code=422, detail="Please type a valid Philippine mobile number (11 digits, like 09171234567).")
+    if kind == "none":   # link reports carry no sender
         sender = ""
     check = check_source(text, sender)
     final_level, _ = adjust_tier(risk_level, check)

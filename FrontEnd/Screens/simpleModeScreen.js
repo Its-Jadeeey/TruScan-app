@@ -1,7 +1,7 @@
 //// TruScan/FrontEnd/Screens/simpleModeScreen.js
 // Simple Mode home screen — big colorful Message/Email/Link scan buttons,
 // purple theme. Rendered as the "Home" tab whenever Simple Mode is on.
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView,
   StyleSheet, ActivityIndicator, Alert,
@@ -11,7 +11,7 @@ import { useApp }          from '../Context/AppContext';
 import { analyzeText }     from '../Service/analyzeService';
 import { getScanned, rememberScan } from '../Service/scanCache';
 import { useLang } from '../Service/i18n';
-import { validateInput, isFlagged, goToReport, goToEducation } from '../Service/ScanHelpers';
+import { validateInput, validateSender, scanErrorKey, isFlagged, goToReport, goToEducation } from '../Service/ScanHelpers';
 import SuspiciousCard   from '../Components/SuspiciousCard';
 import PasteboardBanner from '../Components/PasteboardBanner';
 import { usePasteboardSuggestion } from '../Service/pasteboard';
@@ -44,12 +44,73 @@ function BigResultBanner({ result, styles, COLORS }) {
     </View>
   );
 }
+// ─── WHY CARD: the reasons behind the result, in big plain text ──────────────
+const SRC_ICON = { verified: '✅', verified_link: '✅', spoofed: '🚫', mismatch: '⚠️', unverified: '❔' };
+const SRC_KEY  = {
+  verified: 'src.verified', verified_link: 'src.verified_link', spoofed: 'src.spoofed',
+  mismatch: 'src.mismatch', unverified: 'src.unverified',
+};
+function WhyCard({ result, styles, COLORS, BIG }) {
+  const { t: tr, ind, copyLang } = useLang();
+  if (!result) return null;
+  const kind = ['scam', 'suspicious'].includes(result.prediction) ? result.prediction : 'safe';
+  const isScam = kind !== 'safe';
+  const dot = (c) => ({ red: COLORS.scam, amber: COLORS.suspicious, green: COLORS.safe }[c]);
+  const sc = result.source_check;
+  const feats = result.indicators?.top_features || [];
+  const explainKey = kind === 'scam' ? 'res.explainScam' : kind === 'suspicious' ? 'res.explainSuspicious' : 'res.explainSafe';
+  const Row = ({ text, color }) => (
+    <View style={styles.whyRow}>
+      <View style={[styles.whyDot, { backgroundColor: dot(color) }]} />
+      <Text style={[styles.whyText, { fontSize: BIG.sm }]}>{text}</Text>
+    </View>
+  );
+  return (
+    <View style={styles.whyCard}>
+      <Text style={[styles.whyTitle, { fontSize: BIG.base }]}>
+        {tr(kind === 'scam' ? 'res.whyScam' : kind === 'suspicious' ? 'res.whySuspicious' : 'res.whySafe')}
+      </Text>
+      <Text style={[styles.whyText, { fontSize: BIG.sm, marginBottom: SPACING.sm }]}>
+        {tr(explainKey, { n: result.risk_score ?? result.confidence })}
+      </Text>
+      <Text style={[styles.whySub, { fontSize: BIG.xs }]}>{tr('res.indicators')}</Text>
+      {feats.length > 0
+        ? feats.map((label, i) => <Row key={`f${i}`} text={ind(label)} color={isScam ? 'red' : 'green'} />)
+        : <Row text={isScam ? tr('res.noIndScam') : tr('res.noIndSafe')} color={isScam ? 'red' : 'green'} />}
+      {sc && (
+        <>
+          <Text style={[styles.whySub, { fontSize: BIG.xs, marginTop: SPACING.md }]}>{tr('src.title')}</Text>
+          {SRC_KEY[sc.status]
+            ? <Text style={[styles.whyText, { fontSize: BIG.sm, fontWeight: '800' }]}>
+                {SRC_ICON[sc.status]} {tr(SRC_KEY[sc.status])}{sc.entity ? ` · ${sc.entity}` : ''}
+              </Text>
+            : <Text style={[styles.whyText, { fontSize: BIG.sm }]}>{tr('src.none')}</Text>}
+          {(sc.indicators || []).map((it, i) => (
+            <Row key={`s${i}`} text={copyLang === 'fil' ? it.fil : it.en}
+                 color={it.severity === 'high' ? 'red' : it.severity === 'info' ? 'green' : 'amber'} />
+          ))}
+          {result.adjustment && result.adjustment !== 'none' && (
+            <Text style={[styles.whyText, { fontSize: BIG.xs, marginTop: 4 }]}>
+              {tr(result.adjustment === 'raised' ? 'src.raised' : 'src.lowered', { n: result.model_score })}
+            </Text>
+          )}
+          {!!(copyLang === 'fil' ? sc.caution_fil : sc.caution_en) && (
+            <Text style={[styles.whyText, { fontSize: BIG.xs, marginTop: SPACING.sm, fontStyle: 'italic' }]}>
+              {copyLang === 'fil' ? sc.caution_fil : sc.caution_en}
+            </Text>
+          )}
+        </>
+      )}
+    </View>
+  );
+}
 // ─── MAIN SCREEN ──────────────────────────────────────────────────────────────
 export default function SimpleModeScreen({ navigation }) {
   const [selectedType, setSelectedType] = useState(null);
   const [inputText, setInputText]       = useState('');
   const [sender, setSender]             = useState('');
-  const [senderErr, setSenderErr]       = useState(false);
+  const [senderErr, setSenderErr]       = useState('');   // i18n key of the sender error, '' = none
+  const [slow, setSlow]                 = useState(false);
   const [result, setResult]             = useState(null);
   const [loading, setLoading]           = useState(false);
   // Theme: follows Light Mode even while Simple Mode is on
@@ -61,9 +122,15 @@ export default function SimpleModeScreen({ navigation }) {
   const BIG = { xs: 15, sm: 18, base: 20, md: 23, lg: 28, xl: 34, xxl: 40 };
   const selectType = (type) => {
     setSelectedType(type);
-    setSenderErr(false);
+    setSenderErr('');
     setResult(null);
   };
+  // Free Render servers sleep: tell the user why a scan is taking long.
+  useEffect(() => {
+    if (!loading) { setSlow(false); return undefined; }
+    const id = setTimeout(() => setSlow(true), 8000);
+    return () => clearTimeout(id);
+  }, [loading]);
   // Editing the input makes the old result stale
   const onChangeInput = (txt) => {
     setInputText(txt);
@@ -73,7 +140,7 @@ export default function SimpleModeScreen({ navigation }) {
 
   const onChangeSender = (txt) => {
     setSender(txt);
-    setSenderErr(false);
+    setSenderErr('');
     if (result) setResult(null);
   };
 
@@ -86,12 +153,15 @@ export default function SimpleModeScreen({ navigation }) {
       Alert.alert(tr('scan.cannot'), check[copyLang], [{ text: tr('alert.ok') }]);
       return;
     }
-    // The sender is required for messages and e-mails (type "unknown" if not sure)
-    if (type !== 'link' && !from) {
-      setSenderErr(true);
-      return;
+    // The origin must be typed for messages and e-mails; an e-mail needs a valid address
+    if (type !== 'link') {
+      const sv = validateSender(type, from);
+      if (!sv.ok) {
+        setSenderErr(sv.key);
+        return;
+      }
     }
-    setSenderErr(false);
+    setSenderErr('');
     const cached = getScanned(text, from);
     if (cached) {
       setResult(cached);
@@ -109,8 +179,8 @@ export default function SimpleModeScreen({ navigation }) {
         onReport: () => goToReport(navigation, { text: text.trim(), tab: type, result: data, sender: from }),
         onLearn:  () => goToEducation(navigation, 'types'),
       });
-    } catch {
-      Alert.alert(tr('scan.errorTitle'), tr('scan.errorBody'));
+    } catch (e) {
+      Alert.alert(tr('scan.errorTitle'), tr(scanErrorKey(e)));
     } finally {
       setLoading(false);
     }
@@ -121,10 +191,10 @@ export default function SimpleModeScreen({ navigation }) {
     setSelectedType(sug.tab);
     setInputText(sug.text);
     setSender('');
-    setSenderErr(true);   // ask for the sender before scanning
+    setSenderErr('scan.senderErr');   // ask for the origin before scanning
   };
 
-  const scanAnother = () => { setInputText(''); setSender(''); setSenderErr(false); setResult(null); };
+  const scanAnother = () => { setInputText(''); setSender(''); setSenderErr(''); setResult(null); };
   const reportIt = () => goToReport(navigation, { text: inputText.trim(), tab: selectedType, result, sender: selectedType === 'link' ? '' : sender.trim() });
   const flagged = isFlagged(result);
   return (
@@ -180,15 +250,17 @@ export default function SimpleModeScreen({ navigation }) {
                   maxLength={254}
                   autoCapitalize="none"
                   autoCorrect={false}
-                  placeholder={tr('ph.sender')}
+                  keyboardType={selectedType === 'email' ? 'email-address' : 'default'}
+                  placeholder={tr(selectedType === 'email' ? 'ph.senderEmail' : 'ph.sender')}
                   placeholderTextColor={SIMPLE_COLORS.hint}
                   value={sender}
                   onChangeText={onChangeSender}
                 />
-                {senderErr && <Text style={[styles.senderErr, { fontSize: BIG.sm }]}>{tr('scan.senderErr')}</Text>}
+                {!!senderErr && <Text style={[styles.senderErr, { fontSize: BIG.sm }]}>{tr(senderErr)}</Text>}
               </View>
             )}
             <BigResultBanner result={result} styles={styles} COLORS={COLORS} />
+            <WhyCard result={result} styles={styles} COLORS={COLORS} BIG={BIG} />
             <TouchableOpacity
               style={[styles.bigScanBtn, loading && styles.bigScanBtnDisabled]}
               onPress={result ? scanAnother : () => handleScan()}
@@ -200,6 +272,9 @@ export default function SimpleModeScreen({ navigation }) {
                 : <Text style={[styles.bigScanBtnText, { fontSize: BIG.md }]}>{result ? tr('simple.another') : tr('simple.scan')}</Text>
               }
             </TouchableOpacity>
+            {loading && slow && (
+              <Text style={[styles.slowHint, { fontSize: BIG.xs }]}>{tr('scan.slow')}</Text>
+            )}
             {flagged && (
               <SuspiciousCard
                 COLORS={COLORS}
@@ -273,6 +348,16 @@ const makeStyles = (SIMPLE_COLORS) => StyleSheet.create({
     borderRadius: RADIUS.lg, paddingHorizontal: SPACING.lg, paddingVertical: 14, color: SIMPLE_COLORS.ink,
   },
   senderErr:   { color: SIMPLE_COLORS.scam, fontWeight: '700', marginTop: 6 },
+  slowHint:    { color: SIMPLE_COLORS.muted, textAlign: 'center', marginBottom: SPACING.md, lineHeight: 22 },
+  whyCard: {
+    backgroundColor: SIMPLE_COLORS.surface, borderWidth: 2, borderColor: SIMPLE_COLORS.border2,
+    borderRadius: RADIUS.lg, padding: SPACING.lg, marginBottom: SPACING.md, ...SHADOW.card,
+  },
+  whyTitle: { color: SIMPLE_COLORS.ink, fontWeight: '800', marginBottom: SPACING.sm },
+  whySub:   { color: SIMPLE_COLORS.muted, fontWeight: '800', letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 6 },
+  whyRow:   { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: 6 },
+  whyDot:   { width: 10, height: 10, borderRadius: 5, marginTop: 7 },
+  whyText:  { color: SIMPLE_COLORS.ink, flex: 1, lineHeight: 26 },
   bigScanBtn: {
     backgroundColor: SIMPLE_COLORS.primary, borderRadius: RADIUS.lg,
     paddingVertical: SPACING.lg, alignItems: 'center', justifyContent: 'center',

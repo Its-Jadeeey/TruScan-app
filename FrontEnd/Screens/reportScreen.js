@@ -12,6 +12,7 @@ import Chevron from '../Components/Chevron';
 import { useApp }    from '../Context/AppContext';
 import { addReport } from '../Service/reportService';
 import { useLang } from '../Service/i18n';
+import { validateSender } from '../Service/ScanHelpers';
 import { getTheme, RADIUS, SPACING, SHADOW } from '../Service/theme';
 const MAX_CHARS = 5000;
 const TYPE_DEFS = [
@@ -144,8 +145,11 @@ export default function ReportScreen({ navigation, route }) {
     if (!type) e.type = true;
     if (!text.trim()) e.text = true;
     if (!category) e.category = true;
-    // The sender is required for SMS and e-mail reports (type "unknown" if not sure)
-    if (type !== 'url' && !sender.trim()) e.sender = true;
+    // The origin must be typed for SMS and e-mail reports; an e-mail needs a valid address
+    if (type !== 'url') {
+      const sv = validateSender(type === 'email' ? 'email' : 'message', sender);
+      if (!sv.ok) e.sender = sv.key;
+    }
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -231,12 +235,13 @@ export default function ReportScreen({ navigation, route }) {
             maxLength={254}
             autoCapitalize="none"
             autoCorrect={false}
-            placeholder={tr('ph.sender')}
+            placeholder={tr(type === 'email' ? 'ph.senderEmail' : 'ph.sender')}
             placeholderTextColor={COLORS.hint}
             value={sender}
+            keyboardType={type === 'email' ? 'email-address' : 'default'}
             onChangeText={(v) => { setSender(v); if (errors.sender) setErrors((p) => ({ ...p, sender: false })); }}
           />
-          {errors.sender && <Text style={styles.errorInline}>{tr('scan.senderErr')}</Text>}
+          {!!errors.sender && <Text style={styles.errorInline}>{tr(errors.sender)}</Text>}
         </View>
         )}
         {/* Category */}

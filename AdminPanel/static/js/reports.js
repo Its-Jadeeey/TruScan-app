@@ -543,10 +543,16 @@ async function runScamCheck() {
     input.focus();
     return;
   }
-  // The sender is required (type "unknown" if not sure), same as in the mobile app.
+  // The origin must be typed, same as in the mobile app ("unknown" is not accepted).
   const senderVal = ($("scamSender")?.value || "").trim();
-  if (!senderVal) {
-    showToast('Enter the sender first (type "unknown" if not sure)');
+  const NOT_AN_ORIGIN = ["unknown", "n/a", "na", "none", "hindi alam", "di alam", "-", "?"];
+  if (!senderVal || NOT_AN_ORIGIN.includes(senderVal.toLowerCase())) {
+    showToast("Please type the origin of this message");
+    $("scamSender")?.focus();
+    return;
+  }
+  if (!/[A-Za-z]/.test(senderVal) && !/^(09\d{9}|(\+63|63)9\d{9})$/.test(senderVal.replace(/[\s\-().]/g, ""))) {
+    showToast("Enter a valid Philippine mobile number (11 digits, like 09171234567)");
     $("scamSender")?.focus();
     return;
   }
