@@ -79,9 +79,14 @@ export function scanErrorKey(err) {
   return 'scan.errorBody';
 }
 
+// TruScan only judges the fifteen scam categories. Anything else comes back as "out_of_scope".
+export function isOutside(result) {
+  return String(result?.prediction || '').toLowerCase() === 'out_of_scope';
+}
+
 // Anything the model did not call "safe" is worth reporting.
 export function isFlagged(result) {
-  if (!result) return false;
+  if (!result || isOutside(result)) return false;
   const p = String(result.prediction || '').toLowerCase();
   const r = String(result.risk_level || '').toLowerCase();
   return p !== 'safe' || r === 'high' || r === 'medium';
@@ -101,6 +106,7 @@ const CATEGORY_RULES = [
   ['government',    /\b(sss|pag-?ibig|philhealth|bir|nbi|dswd|lto|ltfrb|dole|gsis|dfa|comelec|ayuda|4ps|barangay)\b|\.gov\.ph/i],
   ['delivery',      /\b(lbc|j&t|jnt|flash express|ninja\s*van|entrego|parcel|package|courier|delivery|redelivery|tracking|shipment|customs)\b/i],
   ['job',           /\b(hiring|job offer|work from home|wfh|part[- ]?time|daily income|per day|commission|recruit|trabaho|online job|task)\b/i],
+  ['gambling',      /\b(casino|betting|\bbet\b|slots?|jili|sabong|pagcor|bingoplus|arenaplus|1xbet|bet88|deposit bonus|pinata|maglaro)\b/i],
   ['lottery',       /\b(you (?:have )?won|nanalo|panalo|winner|raffle|prize|premyo|jackpot|claim|lucky|bonus|spins?)\b/i],
   ['investment',    /\b(invest|investment|crypto|bitcoin|forex|trading|profit|returns?|dividends?|paluwagan|double your)\b/i],
   ['loan',          /\b(loan|utang|lending|pautang|credit line|cash loan|interest rate)\b/i],
@@ -124,9 +130,10 @@ export function buildReportPrefill({ text, tab, result, sender }) {
     text,
     sender: sender || '',
     type: reportTypeFromTab(tab),
-    category: inferScamCategory(text, tab),
+    category: isOutside(result) ? 'outside_scope' : inferScamCategory(text, tab),
     channel: channelFromTab(tab),
     prediction: result?.prediction || 'suspicious',
+    outside: isOutside(result),
     ml: result
       ? {
           riskLevel: String(result.risk_level || 'medium').toLowerCase(),

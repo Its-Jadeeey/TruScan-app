@@ -26,6 +26,11 @@ import os
 import re
 from urllib.parse import urlparse, unquote
 
+try:
+    from service import templateMatch
+except ImportError:          # run from inside service/ in tests
+    import templateMatch
+
 _DATA_PATH = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
     "data", "verified_sources.json",
@@ -356,9 +361,23 @@ def check_source(text, source=None):
                 "The message asks for an OTP, PIN, password, payment or a reply. A verified sender alone is not enough to clear it.",
                 "Humihingi ang mensahe ng OTP, PIN, password, bayad o sagot. Hindi sapat ang beripikadong nagpadala para ituring itong ligtas.",
             ))
+        # A typed sender is only a claim. The message must also read like that organisation's real
+        # messages before the claim is allowed to lower the risk.
+        matched, tscore = templateMatch.matches(sender_ent["id"], text)
+        result["template_score"] = None if tscore is None else round(tscore, 2)
+        result["template_match"] = bool(matched)
+        if matched:
+            flags.append("template_match")
+        else:
+            flags.append("template_unknown")
+            inds.append(_ind(
+                "template_unknown", "medium",
+                f"The message does not read like known {sender_ent['name']} messages, so the sender name alone cannot make it safe.",
+                f"Hindi tulad ng mga kilalang mensahe ng {sender_ent['name']} ang mensaheng ito, kaya hindi sapat ang pangalan ng nagpadala para ituring itong ligtas.",
+            ))
         result.update({
             "status": "verified", "entity": sender_ent["name"], "rule": "B",
-            "clears": not asks,
+            "clears": (not asks) and matched,
             "caution_en": "Sender IDs can be spoofed. For anything involving money or personal details, open the official app or type the website yourself.",
             "caution_fil": "Maaaring pekein ang sender ID. Kung may kinalaman sa pera o personal na detalye, buksan ang opisyal na app o i-type mismo ang website.",
         })
@@ -471,12 +490,15 @@ def adjust_tier(model_tier, check):
     if rule == "A":
         return "HIGH", ("none" if model_tier == "HIGH" else "raised")
     if rule == "B":
-        # verified sender + no risky links + no request for secrets/payment -> LOW;
-        # otherwise the model result is only capped at MEDIUM.
+        # verified sender + message that reads like their real ones + no request for secrets or
+        # payment -> LOW. If the wording matches but a request is present, cap at MEDIUM. If the
+        # wording does not match, the sender name is just a claim and the model result stands.
         if check.get("clears"):
             j = 0
-        else:
+        elif check.get("template_match"):
             j = 1 if model_tier == "HIGH" else i
+        else:
+            j = i
         return _ORDER[j], ("none" if j == i else "lowered")
     if rule == "B2":
         j = 0 if check.get("clears") else (1 if model_tier == "HIGH" else i)

@@ -36,6 +36,8 @@ const CAT_DEFS = [
   { key: 'travel',       label: 'Travel Accommodation' },
   { key: 'simswap',      label: 'SIM Swap' },
   { key: 'charity',      label: 'Charity Donations' },
+  { key: 'gambling',      label: 'Gambling & Betting' },
+  { key: 'outside_scope', label: 'Outside the listed categories' },
 ];
 // ─── DROPDOWN ─────────────────────────────────────────────────────────────────
 function Dropdown({ label, placeholder, value, options, onSelect, fontSize, COLORS, styles }) {

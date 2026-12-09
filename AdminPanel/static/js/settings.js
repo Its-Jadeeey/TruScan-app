@@ -169,7 +169,7 @@ const DOCS = {
     title: "Scope & Limitations",
     html: `
       <h3 class="modal-h">Scope</h3>
-      <p>TruScan analyzes text that users paste: the body of an SMS or e-mail, a web link, and the sender (SMS sender name or number, or e-mail address). It covers fifteen scam categories: financial and e-wallet, government impersonation, delivery courier, job task, lottery prize, online shopping, investment, phishing link, smishing SMS, romance, personal impersonation, online loan, travel accommodation, SIM swap and charity donation scams, in English, Tagalog and Taglish. Two roles use the system: general users, who scan messages and may submit anonymous reports, and administrators, who review and verify reports in this panel.</p>
+      <p>TruScan analyzes text that users paste: the body of an SMS or e-mail, a web link, and the sender (SMS sender name or number, or e-mail address). It covers sixteen scam categories: financial and e-wallet, government impersonation, courier and delivery, job and employment, lottery and prize, gambling and betting, online shopping, investment, phishing, smishing, romance and dating, personal impersonation, online loan, travel and accommodation, SIM swap and account takeover, and charity and donation scams, in English, Tagalog and Taglish. Phishing (links) and Smishing (SMS) are channels that cut across the other categories. Anything matching none of the sixteen is shown to users as "Outside scope" with no result, and users are invited to file a report; review these reports to decide future scope. Romance and charity have very few training examples, so their results carry a limited-coverage note. Two roles use the system: general users, who scan messages and may submit anonymous reports, and administrators, who review and verify reports in this panel.</p>
 
       <h3 class="modal-h">Model</h3>
       <ul class="doc-list">
@@ -181,7 +181,7 @@ const DOCS = {
 
       <h3 class="modal-h">Process</h3>
       <ul class="doc-list">
-        <li>Users must enter the sender for messages and e-mails ("unknown" if not sure). Links are checked by their own domain. The sender is saved with each report.</li>
+        <li>Users must type the sender for messages and e-mails (the name or number it came from, or the full e-mail address). Links are checked by their own domain. The sender is saved with each report.</li>
         <li>After the model scores the text, a source check compares the sender and link domains with the verified-source list. A verified sender lowers the risk to Low only when the message has no unofficial links and does not ask for an OTP, PIN, password, payment or reply. Otherwise it is capped at Medium.</li>
         <li>The source check cannot detect a spoofed sender and does not validate e-mail headers, attachments or sender authentication. The list covers only sources the researchers could confirm and must be maintained.</li>
         <li>A link on an official domain is not proof of safety when the site lets other people publish pages.</li>
@@ -193,7 +193,7 @@ const DOCS = {
         <li>An internet connection to the cloud backend is required. Nothing is classified offline.</li>
         <li>TruScan does not read the device's SMS inbox, intercept messages or calls, block anything, or handle payments.</li>
         <li>The mobile app is an Android APK distributed outside app stores. iOS is outside this study.</li>
-        <li>Out of scope: scams by voice call, malicious apps, QR codes, deepfakes, messages that exist only as images, and any category outside the fifteen above.</li>
+        <li>Out of scope: scams by voice call, malicious apps, QR codes, deepfakes, messages that exist only as images, and any category outside the sixteen above.</li>
       </ul>
 
       <h3 class="modal-h">Reading the results in Reports</h3>

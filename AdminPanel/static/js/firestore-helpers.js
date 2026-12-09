@@ -41,6 +41,7 @@ const REPORTER_CATEGORY_TO_TYPE = {
   delivery: "Courier/Delivery Scam",
   job: "Job Scam",
   lottery: "Lottery/Prize Scam",
+  gambling: "Gambling/Betting Scam",
   shopping: "Online Shopping Scam",
   investment: "Investment Scam",
   phishing: "Phishing",

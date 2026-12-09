@@ -18,6 +18,7 @@ class ReportRequest(BaseModel):
         "financial", "government", "delivery", "job", "lottery", "shopping",
         "investment", "phishing", "smishing", "romance", "impersonation",
         "loan", "travel", "simswap", "charity",
+        "gambling", "outside_scope",
     ]] = None
     remark:       str = Field(default="", max_length=500)
     mode:         Literal["normal", "simple"] = "normal"
@@ -42,6 +43,8 @@ class ScanResponse(BaseModel):
     explanation_en:  str = ""
     source_check:    Optional[dict] = None   # status, entity, flags, indicators, caution
     adjustment:      str = "none"            # none | raised | lowered
+    # in_scope False -> prediction is "out_of_scope" and no risk level is given
+    scope:           Optional[dict] = None
 
 
 class ReportResponse(BaseModel):

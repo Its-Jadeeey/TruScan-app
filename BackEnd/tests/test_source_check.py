@@ -1,9 +1,19 @@
 """Run from BackEnd/:  python -m unittest tests.test_source_check -v"""
 import unittest
+from unittest import mock
 from service.sourceCheck import check_source, adjust_tier, parse_source, extract_hosts, asks_for_sensitive
 
 
+MATCH = mock.patch("service.sourceCheck.templateMatch.matches", return_value=(True, 0.9))
+
+
 class SourceCheck(unittest.TestCase):
+    """Rule logic. The wording check is switched on here; TemplateGate tests it for real."""
+
+    def setUp(self):
+        MATCH.start()
+        self.addCleanup(MATCH.stop)
+
     def st(self, text, src=None):
         return check_source(text, src)
 
@@ -97,7 +107,8 @@ class RealWorldCases(unittest.TestCase):
     MS = ("Go to your OneDrive | View in browser. Your account is over its storage limit. You can no longer send and receive "
           "emails from Outlook.com. Go to your Outlook.com storage settings. Upgrade your Microsoft 365 plan.")
 
-    def test_microsoft_email_with_outlook_mention_is_verified(self):
+    @MATCH
+    def test_microsoft_email_with_outlook_mention_is_verified(self, _m):
         c = check_source(self.MS, "Microsoft@infomail.microsoft.com")
         self.assertEqual(c["status"], "verified")
         self.assertEqual(adjust_tier("HIGH", c)[0], "LOW")
@@ -166,7 +177,8 @@ class RealEmailRegressions(unittest.TestCase):
         hosts = extract_hosts("visit www.\u200cunionbankph.\u200ccom/privacy now")
         self.assertIn("www.unionbankph.com", hosts)
 
-    def test_bank_quoting_regulator_with_social_footer_is_verified(self):
+    @MATCH
+    def test_bank_quoting_regulator_with_social_footer_is_verified(self, _m):
         text = ("Never share your OTP. SSS and traffic fines texts are fake. See www.\u200cunionbankph.\u200ccom/privacy "
                 "and https://www.bsp.gov.ph . Chat m.me/unionbankph or x.com/unionbankph")
         c = check_source(text, self.UB)
@@ -216,6 +228,45 @@ class RealEmailRegressions(unittest.TestCase):
     def test_maya_legacy_domain_is_official(self):
         c = check_source("Maya: payment received. https://receipts.paymaya.com/abc", "no-reply@maya.ph")
         self.assertEqual(c["status"], "verified")
+
+
+
+class TemplateGate(unittest.TestCase):
+    """A typed sender name is only a claim: the wording must also match their real messages."""
+
+    HC_REAL = ("Your payment is due on DEC-10-2026. Pay P761 for Loan 123 to keep a good payment record. "
+               "Visit Home Credit PH website or the Home Credit App.")
+
+    def test_real_style_message_from_verified_sender_is_cleared(self):
+        c = check_source("You paid P961.00 on OCT/17/26. Check your Home Credit App to see your latest account updates.", "Home Credit")
+        self.assertTrue(c["template_match"])
+        self.assertTrue(c["clears"])
+        self.assertEqual(adjust_tier("HIGH", c), ("LOW", "lowered"))
+
+    def test_real_style_payment_reminder_is_capped_not_cleared(self):
+        c = check_source(self.HC_REAL, "Home Credit")
+        self.assertTrue(c["template_match"])
+        self.assertEqual(adjust_tier("HIGH", c), ("MEDIUM", "lowered"))
+
+    def test_faked_sender_with_scam_wording_is_not_lowered(self):
+        cases = [
+            ("TNT", "FREE LOAD ALERT! Get P500 load instantly. Just click the link and enter your mobile number."),
+            ("TNT", "You account has been flagged. Verify your TNT account information immediately to avoid suspension."),
+            ("Home Credit", "Get instant cash with Home Credit! No requirements, no waiting time. Apply now!"),
+            ("Home Credit", "FINAL NOTICE! Your account will be blacklisted unless you settle your outstanding balance today."),
+            ("Home Credit", "Your loan application has been approved! Send your OTP to confirm the release of your money."),
+        ]
+        for sender, msg in cases:
+            c = check_source(msg, sender)
+            self.assertEqual(c["status"], "verified", msg)
+            self.assertFalse(c["clears"], msg)
+            self.assertIn("template_unknown", c["flags"], msg)
+            for tier in ("LOW", "MEDIUM", "HIGH"):
+                self.assertEqual(adjust_tier(tier, c), (tier, "none"), (msg, tier))
+
+    def test_entity_without_reference_messages_is_never_cleared(self):
+        c = check_source("Your statement is ready.", "BPI")
+        self.assertFalse(c.get("clears"))
 
 
 if __name__ == "__main__":

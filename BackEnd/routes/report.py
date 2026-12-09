@@ -35,6 +35,8 @@ SCAM_CATEGORY_LABELS = {
     "travel": "Travel Accommodation",
     "simswap": "SIM Swap",
     "charity": "Charity Donations",
+    "gambling": "Gambling & Betting",
+    "outside_scope": "Outside current scope",
 }
 
 # Rate limit (shared with /analyze/, see service/rateLimit.py)

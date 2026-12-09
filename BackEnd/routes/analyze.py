@@ -8,6 +8,7 @@ from service.machineLearning import (
     LOW_RISK_THRESHOLD,
 )
 from service.sourceCheck import check_source, adjust_tier
+from service.scope import detect as detect_scope, supported as supported_categories
 from service.rateLimit import enforce
 
 router = APIRouter()
@@ -50,6 +51,9 @@ def build_response(text: str, sender, result: dict) -> ScanResponse:
     model_score = round(scam_probability * 100)
 
     check = check_source(text, sender)
+    scope = detect_scope(text, sender, check)
+    if not scope["in_scope"]:
+        return out_of_scope_response(check, model_score, model_level, result)
     final_level, adjustment = adjust_tier(model_level, check)
     prediction = _PRED[final_level]
     risk_score = align_score(model_score, final_level)
@@ -72,6 +76,32 @@ def build_response(text: str, sender, result: dict) -> ScanResponse:
         explanation_en   = build_explanation_en(prediction, risk_score, check),
         source_check     = check,
         adjustment       = adjustment,
+        scope            = {"in_scope": True, "categories": scope["categories"], "limited": scope["limited"]},
+    )
+
+
+def out_of_scope_response(check, model_score, model_level, result) -> ScanResponse:
+    """The message matches none of the scam categories TruScan covers: no verdict is given."""
+    supported = supported_categories()
+    return ScanResponse(
+        prediction       = "out_of_scope",
+        confidence       = 0,
+        risk_score       = 0,
+        risk_level       = "UNASSESSED",
+        scam_type        = "Outside scope",
+        indicators       = {"source": check["indicators"], "source_status": check["status"]},
+        source           = "scope_check",
+        explanation      = ("Labas sa saklaw ng TruScan ang mensaheng ito, kaya walang resulta. "
+                            "Hindi ito nangangahulugang ligtas o delikado. Huwag mag-click ng link o magbigay "
+                            "ng personal na impormasyon kung hindi ka sigurado, at iulat ito para mapalawak ang saklaw."),
+        model_score      = model_score,
+        model_risk_level = model_level,
+        explanation_en   = ("This message is outside what TruScan covers, so no result is given. "
+                            "That does not mean it is safe or unsafe. If you are unsure, do not click links or share "
+                            "personal information, and file a report so TruScan's coverage can grow."),
+        source_check     = check,
+        adjustment       = "none",
+        scope            = {"in_scope": False, "categories": [], "supported": supported},
     )
 
 

@@ -9,6 +9,8 @@ export const SETTINGS_CONTENT = {
         a: 'No. A message you scan is only sent to the analysis engine to get a result. It is never saved anywhere unless you choose to submit it as a report to the community database.' },
       { q: 'What should I do if I get a SCAM result?',
         a: "Don't click any links, don't share personal or financial information, and consider blocking the sender. You can also report it from the Reports tab to help protect others." },
+      { q: 'What does "Outside scope" mean?',
+        a: 'TruScan only gives a result for the fifteen scam categories it was built for. If a message, e-mail or link matches none of them, TruScan does not guess: it shows "Outside scope" with no safe or scam result. That is not a sign that the message is safe. Please file a report so the team can review it and consider adding that type later.' },
       { q: 'Can TruScan scan images or screenshots?',
         a: 'Not yet — TruScan currently analyzes pasted text only (SMS content, email content, or a link). Screenshot scanning may be added in a future update.' },
       { q: 'Why did a safe-looking message get flagged?',
@@ -24,7 +26,7 @@ To limit abuse, the server briefly counts requests per network address in its me
 
 We do not sell or share any data with third parties. Report data is used solely to improve scam detection accuracy and to warn others about active scam patterns.`,
     limits: `SCOPE
-TruScan analyzes text that you paste: the body of an SMS or an e-mail, a web link, and the sender (the SMS sender name or number, or the e-mail address). It covers fifteen scam categories: financial and e-wallet, government impersonation, delivery courier, job task, lottery prize, online shopping, investment, phishing link, smishing SMS, romance, personal impersonation, online loan, travel accommodation, SIM swap and charity donation scams. It supports English, Tagalog and Taglish. TruScan is an informative security utility for general users, and a separate web Admin Panel is used by administrators to review reports.
+TruScan analyzes text that you paste: the body of an SMS or an e-mail, a web link, and the sender (the SMS sender name or number, or the e-mail address). It covers sixteen scam categories: financial and e-wallet, government impersonation, courier and delivery, job and employment, lottery and prize, gambling and betting, online shopping, investment, phishing, smishing, romance and dating, personal impersonation, online loan, travel and accommodation, SIM swap and account takeover, and charity and donation scams. Each category covers the usual types of that scam, such as fake parcel notices, advance fees, fake logins or fake winner notices. Phishing (links) and Smishing (SMS) are channels that cut across the other categories. TruScan has very few training examples of romance and charity scams, so results for those carry a limited-coverage note. A message, e-mail or link that matches none of these sixteen categories is outside the scope of the system. TruScan then shows "Outside scope" and gives no safe or scam result, because it only judges what it was built and trained for. Anything shown as outside scope is not proof of safety. Please file a report so the administrators can review it and consider extending the scope in a future version. It supports English, Tagalog and Taglish. TruScan is an informative security utility for general users, and a separate web Admin Panel is used by administrators to review reports.
 
 MODEL
 - The result comes from a TF-IDF and Linear Support Vector Machine model that reads the wording of a message. It only knows the words and phrases it learned from its training data.
@@ -33,7 +35,7 @@ MODEL
 - Only English, Tagalog and Taglish are supported. Other Philippine languages are not.
 
 PROCESS
-- For messages and e-mails you must enter the sender (type "unknown" if you are not sure). A link is checked by its own web address.
+- For messages and e-mails you must type the sender: the name or number it came from, or the full e-mail address. A link is checked by its own web address.
 - After the model gives its score, a source check compares the sender and the link domains with a list of verified sources. A verified sender lowers the risk to Low only when the message has no unofficial links and does not ask for an OTP, PIN, password, payment or reply. Otherwise the risk is capped at Medium.
 - The source check cannot detect a spoofed sender. It does not check full e-mail headers, attachments or sender authentication. Its list only covers sources the researchers could confirm and must be updated when organizations change their names or domains.
 - A link on an official domain is not proof of safety when the website lets other people publish pages.
@@ -43,7 +45,7 @@ SYSTEM
 - An internet connection is required. Nothing is classified offline.
 - TruScan does not read your SMS inbox, intercept messages or calls, or block anything. It does not handle payments or transfers.
 - The app is an Android APK distributed outside app stores. An iOS version is outside this study.
-- Anything outside the fifteen categories is out of scope, such as scams by voice call, malicious apps, QR codes, deepfakes, and messages that exist only as images or screenshots.
+- Anything outside the sixteen categories is out of scope and gets no result, such as scams by voice call, malicious apps, QR codes, deepfakes, ordinary promotions and advertising, real-estate offers, and messages that exist only as images or screenshots. Report it from the result screen so future versions can cover it.
 
 USERS AND ADMINISTRATORS
 - A result is a guide, not a guarantee. Verify anything that involves money or personal details through the official app or website.
@@ -72,6 +74,8 @@ Tech stack: React Native, FastAPI + Scikit-learn, Firebase Firestore.`,
         a: 'Hindi. Ang mensaheng sinuri mo ay ipinapadala lamang sa makinang nagsusuri para makakuha ng resulta. Hindi ito sine-save kahit saan maliban kung pipiliin mong isumite ito bilang ulat sa database ng komunidad.' },
       { q: 'Ano ang gagawin ko kung PANLOLOKO ang resulta?',
         a: 'Huwag pindutin ang anumang link, huwag magbigay ng personal o pinansyal na impormasyon, at isaalang-alang ang pag-block sa nagpadala. Maaari mo rin itong iulat sa tab ng Ulat para makatulong na protektahan ang iba.' },
+      { q: 'Ano ang ibig sabihin ng "Labas sa saklaw"?',
+        a: 'Resulta lamang ang ibinibigay ng TruScan para sa labinlimang kategorya ng panloloko na binuo nito. Kung walang tugma ang mensahe, e-mail o link sa alinman sa mga ito, hindi manghuhula ang TruScan: ipapakita nito ang "Labas sa saklaw" na walang resultang ligtas o panloloko. Hindi ito tanda na ligtas ang mensahe. Mangyaring magsumite ng ulat para masuri ng team at maisaalang-alang ang ganoong uri sa hinaharap.' },
       { q: 'Kaya bang suriin ng TruScan ang mga larawan o screenshot?',
         a: 'Hindi pa — sinusuri lamang ng TruScan ang inilagay na teksto (laman ng SMS, laman ng email, o link). Maaaring idagdag ang pagsusuri ng screenshot sa susunod na update.' },
       { q: 'Bakit may mensaheng mukhang ligtas pero namarkahan?',
@@ -86,8 +90,8 @@ Kapag pinili mong magsumite ng ulat, ang teksto ng mensahe, ang nagpadalang inil
 Para maiwasan ang pang-aabuso, saglit na binibilang ng server sa memorya nito ang mga kahilingan ayon sa network address. Hindi ito sine-save sa database.
 
 Hindi namin ibinebenta o ibinabahagi ang anumang data sa ibang partido. Ang data ng ulat ay ginagamit lamang para mapabuti ang pagtuklas ng panloloko at para balaan ang iba tungkol sa mga kasalukuyang panloloko.`,
-    limits: `SAKLAW
-Sinusuri ng TruScan ang tekstong inilagay mo: ang laman ng SMS o e-mail, isang web link, at ang nagpadala (ang pangalan o numero ng nagpadala ng SMS, o ang e-mail address). Sakop nito ang labinlimang kategorya ng panloloko: pinansyal at e-wallet, pagpapanggap na ahensya ng gobyerno, padalang courier, alok na trabaho, premyo sa loterya, online na pamimili, pamumuhunan, phishing na link, smishing na SMS, pag-ibig, pagpapanggap bilang ibang tao, online na pautang, biyahe at tuluyan, SIM swap, at donasyon sa kawanggawa. Sinusuportahan nito ang English, Tagalog at Taglish. Ang TruScan ay isang impormatibong gamit pangseguridad para sa mga karaniwang user, at may hiwalay na web Admin Panel na ginagamit ng mga tagapamahala para suriin ang mga ulat.
+    limits: `SAKLAW Ang mensahe, e-mail o link na hindi tugma sa alinman sa labing-anim na kategoryang ito ay labas sa saklaw ng sistema. Ipapakita ng TruScan ang "Labas sa saklaw" at walang resultang ligtas o panloloko, dahil ang sinusuri lamang nito ay ang binuo at sinanay para rito. Hindi patunay ng kaligtasan ang labas sa saklaw. Mangyaring magsumite ng ulat para masuri ng mga tagapamahala at maisaalang-alang ang pagpapalawak ng saklaw sa susunod na bersyon.
+Sinusuri ng TruScan ang tekstong inilagay mo: ang laman ng SMS o e-mail, isang web link, at ang nagpadala (ang pangalan o numero ng nagpadala ng SMS, o ang e-mail address). Sakop nito ang labing-anim na kategorya ng panloloko: pinansyal at e-wallet, pagpapanggap na ahensya ng gobyerno, courier at delivery, trabaho at empleyo, loterya at premyo, sugal at pustahan, online na pamimili, pamumuhunan, phishing, smishing, romansa at dating, pagpapanggap bilang ibang tao, online na pautang, biyahe at tuluyan, SIM swap at account takeover, at kawanggawa at donasyon. Sakop ng bawat kategorya ang karaniwang uri nito, tulad ng pekeng abiso ng parcel, paunang bayad, pekeng login o pekeng abiso ng panalo. Ang Phishing (link) at Smishing (SMS) ay mga daluyan na tumatawid sa ibang kategorya. Napakakaunti ng halimbawa ng TruScan sa romansa at kawanggawa, kaya may paalala ng limitadong saklaw ang mga resulta nito. Sinusuportahan nito ang English, Tagalog at Taglish. Ang TruScan ay isang impormatibong gamit pangseguridad para sa mga karaniwang user, at may hiwalay na web Admin Panel na ginagamit ng mga tagapamahala para suriin ang mga ulat.
 
 MODELO
 - Ang resulta ay galing sa TF-IDF at Linear Support Vector Machine model na bumabasa sa mga salita ng mensahe. Ang alam lamang nito ay ang mga salita at parirala mula sa training data nito.
@@ -96,7 +100,7 @@ MODELO
 - English, Tagalog at Taglish lamang ang sinusuportahan. Hindi kasama ang ibang wika sa Pilipinas.
 
 PROSESO
-- Para sa mga mensahe at e-mail, kailangan mong ilagay ang nagpadala (i-type ang "unknown" kung hindi sigurado). Ang link ay sinusuri ayon sa sarili nitong web address.
+- Para sa mga mensahe at e-mail, kailangan mong i-type ang nagpadala: ang pangalan o numero kung saan galing, o ang buong e-mail address. Ang link ay sinusuri ayon sa sarili nitong web address.
 - Pagkatapos ng iskor ng modelo, inihahambing ng source check ang nagpadala at ang mga domain ng link sa listahan ng mga beripikadong pinagmulan. Ibinababa lamang sa Mababa ang panganib ng beripikadong nagpadala kapag walang hindi-opisyal na link ang mensahe at hindi ito humihingi ng OTP, PIN, password, bayad o sagot. Kung hindi, hanggang Katamtaman lamang ang panganib.
 - Hindi natutukoy ng source check ang pekeng nagpadala. Hindi nito sinusuri ang buong e-mail header, attachment o authentication ng nagpadala. Ang listahan nito ay sumasaklaw lamang sa mga pinagmulang napatunayan ng mga mananaliksik at kailangang i-update kapag nagbago ang pangalan o domain ng mga organisasyon.
 - Hindi patunay ng kaligtasan ang link sa opisyal na domain kung pinapayagan ng website ang ibang tao na mag-publish ng pahina.
@@ -106,7 +110,7 @@ SISTEMA
 - Kailangan ng internet connection. Walang sinusuri nang offline.
 - Hindi binabasa ng TruScan ang SMS inbox mo, hindi nito hinaharang ang mga mensahe o tawag, at wala itong ibina-block. Hindi ito humahawak ng bayad o paglilipat ng pera.
 - Ang app ay isang Android APK na ipinamamahagi sa labas ng mga app store. Labas sa pag-aaral na ito ang iOS na bersyon.
-- Labas sa saklaw ang anumang hindi kabilang sa labinlimang kategorya, tulad ng panloloko sa tawag, mapaminsalang app, QR code, deepfake, at mga mensaheng larawan o screenshot lamang.
+- Labas sa saklaw ang anumang hindi kabilang sa labing-anim na kategorya at walang ibibigay na resulta, tulad ng panloloko sa tawag, mapaminsalang app, QR code, deepfake, karaniwang promosyon at patalastas, alok sa real estate, at mga mensaheng larawan o screenshot lamang. Iulat ito mula sa screen ng resulta para masakop ito ng mga susunod na bersyon.
 
 MGA USER AT TAGAPAMAHALA
 - Gabay ang resulta, hindi garantiya. Patunayan ang anumang may kinalaman sa pera o personal na detalye sa opisyal na app o website.

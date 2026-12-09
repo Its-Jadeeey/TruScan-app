@@ -11,7 +11,7 @@ import { useApp }           from '../Context/AppContext';
 import { analyzeText }      from '../Service/analyzeService';
 import { getScanned, rememberScan } from '../Service/scanCache';
 import { useLang } from '../Service/i18n';
-import { validateInput, validateSender, scanErrorKey, isFlagged, goToReport, goToEducation } from '../Service/ScanHelpers';
+import { validateInput, validateSender, scanErrorKey, isFlagged, isOutside, goToReport, goToEducation } from '../Service/ScanHelpers';
 import SuspiciousCard    from '../Components/SuspiciousCard';
 import PasteboardBanner  from '../Components/PasteboardBanner';
 import { usePasteboardSuggestion } from '../Service/pasteboard';
@@ -48,6 +48,7 @@ const STEPS = [
 function RiskBanner({ result, fontSize, COLORS, styles }) {
   const { t: tr, ind, copyLang } = useLang();
   if (!result) return null;
+  if (isOutside(result)) return <OutsideBanner result={result} fontSize={fontSize} COLORS={COLORS} styles={styles} />;
   const sc = result.source_check;
   const srcMeta = sc ? SRC_STATUS[sc.status] : null;
   const kind = ['scam', 'suspicious'].includes(result.prediction) ? result.prediction : 'safe';
@@ -118,11 +119,51 @@ function RiskBanner({ result, fontSize, COLORS, styles }) {
           )}
         </View>
       )}
+      {result.scope?.limited && (
+        <View style={styles.section}>
+          <View style={styles.whyBox}>
+            <Text style={[styles.whyText, { fontSize: fontSize.sm }]}>⚠️ {tr('res.limited')}</Text>
+          </View>
+        </View>
+      )}
       <View style={styles.section}>
         <Text style={[styles.sectionTitle, { fontSize: fontSize.xs }]}>{tr(kind === 'scam' ? 'res.whyScam' : kind === 'suspicious' ? 'res.whySuspicious' : 'res.whySafe')}</Text>
         <View style={styles.whyBox}>
           <Text style={[styles.whyText, { fontSize: fontSize.sm }]}>{tr(kind === 'scam' ? 'res.explainScam' : kind === 'suspicious' ? 'res.explainSuspicious' : 'res.explainSafe', { n: result.risk_score ?? result.confidence })}</Text>
         </View>
+      </View>
+    </View>
+  );
+}
+// TruScan only judges the fifteen scam categories; anything else gets no verdict.
+function OutsideBanner({ result, fontSize, COLORS, styles }) {
+  const { t: tr, copyLang } = useLang();
+  const risk = getRiskColors('outside', COLORS);
+  const sc = result.source_check;
+  return (
+    <View style={[styles.riskBanner, { backgroundColor: risk.bg, borderColor: risk.border }]}>
+      <View style={styles.riskHeader}>
+        <View style={[styles.riskIcon, { backgroundColor: risk.bg, borderColor: risk.border }]}>
+          <Text style={[styles.riskIconText, { color: risk.text, fontSize: fontSize.md }]}>🧭</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.riskLabel, { color: risk.text, fontSize: fontSize.xs }]}>{tr('res.title')}</Text>
+          <Text style={[styles.riskVerdict, { color: risk.text, fontSize: fontSize.lg }]}>{tr('res.outside')}</Text>
+          <Text style={[styles.riskSub, { fontSize: fontSize.xs }]}>{tr('res.outsideSub')}</Text>
+        </View>
+      </View>
+      <View style={styles.section}>
+        <Text style={[styles.sectionTitle, { fontSize: fontSize.xs }]}>{tr('res.outsideWhy')}</Text>
+        <View style={styles.whyBox}>
+          <Text style={[styles.whyText, { fontSize: fontSize.sm }]}>{tr('res.outsideBody')}</Text>
+        </View>
+      </View>
+      <View style={styles.section}>
+        <Text style={[styles.sectionTitle, { fontSize: fontSize.xs }]}>{tr('res.outsideList')}</Text>
+        {(result.scope?.supported || []).map((c) => (
+          <IndicatorRow key={c.id} text={`${tr('cat.' + c.id) || c.label}${c.examples?.length ? ' (' + c.examples.join(', ') + ')' : ''}`} dot="green" COLORS={COLORS} styles={styles} />
+        ))}
+        <Text style={[styles.whyText, { fontSize: fontSize.xs, marginTop: 4 }]}>{tr('res.channelNote')}</Text>
       </View>
     </View>
   );
@@ -228,6 +269,7 @@ export default function ScanScreen({ navigation }) {
   const scanAnother = () => { setInputText(''); setSender(''); setSenderErr(''); setResult(null); };
   const reportIt = () => goToReport(navigation, { text: inputText.trim(), tab: activeTab, result, sender: activeTab === 'link' ? '' : sender.trim() });
   const flagged = isFlagged(result);
+  const outside = isOutside(result);
   const changeTab = (key) => {
     setActiveTab(key);
     setResult(null);
@@ -342,7 +384,17 @@ export default function ScanScreen({ navigation }) {
             onLearn={() => goToEducation(navigation, 'types')}
           />
         )}
-        {result && !flagged && (
+        {outside && (
+          <SuspiciousCard
+            outside
+            COLORS={COLORS}
+            fs={fontSize}
+            lang={copyLang}
+            onReport={reportIt}
+            onLearn={() => goToEducation(navigation, 'types')}
+          />
+        )}
+        {result && !flagged && !outside && (
           <TouchableOpacity style={styles.reportBtn} onPress={reportIt} activeOpacity={0.8}>
             <Text style={[styles.reportBtnText, { fontSize: fontSize.sm }]}>
               {tr('scan.wrong')}

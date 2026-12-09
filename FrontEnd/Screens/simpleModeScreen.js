@@ -11,7 +11,7 @@ import { useApp }          from '../Context/AppContext';
 import { analyzeText }     from '../Service/analyzeService';
 import { getScanned, rememberScan } from '../Service/scanCache';
 import { useLang } from '../Service/i18n';
-import { validateInput, validateSender, scanErrorKey, isFlagged, goToReport, goToEducation } from '../Service/ScanHelpers';
+import { validateInput, validateSender, scanErrorKey, isFlagged, isOutside, goToReport, goToEducation } from '../Service/ScanHelpers';
 import SuspiciousCard   from '../Components/SuspiciousCard';
 import PasteboardBanner from '../Components/PasteboardBanner';
 import { usePasteboardSuggestion } from '../Service/pasteboard';
@@ -29,6 +29,7 @@ function BigResultBanner({ result, styles, COLORS }) {
     smishing:   ['⚠️', 'simple.smishingHead',   'simple.scamDetail'],
     suspicious: ['⚡', 'simple.suspiciousHead', 'simple.suspiciousDetail'],
     safe:       ['✅', 'simple.safeHead',       'simple.safeDetail'],
+    out_of_scope: ['🧭', 'simple.outsideHead',  'simple.outsideDetail'],
   };
   const row = rows[result.prediction] || ['❓', 'simple.unsureHead', 'simple.unsureDetail'];
   const config = { emoji: row[0], headline: tr(row[1]), detail: tr(row[2]) };
@@ -37,10 +38,12 @@ function BigResultBanner({ result, styles, COLORS }) {
       <Text style={styles.bigEmoji}>{config.emoji}</Text>
       <Text style={[styles.bigHeadline, { color: risk.text }]}>{config.headline}</Text>
       <Text style={[styles.bigDetail, { color: risk.text }]}>{config.detail}</Text>
-      <View style={styles.confRow}>
-        <Text style={[styles.confLabel, { color: risk.text }]}>{tr('simple.confidence')}</Text>
-        <Text style={[styles.confValue, { color: risk.text }]}>{result.confidence}%</Text>
-      </View>
+      {!isOutside(result) && (
+        <View style={styles.confRow}>
+          <Text style={[styles.confLabel, { color: risk.text }]}>{tr('simple.confidence')}</Text>
+          <Text style={[styles.confValue, { color: risk.text }]}>{result.confidence}%</Text>
+        </View>
+      )}
     </View>
   );
 }
@@ -53,6 +56,22 @@ const SRC_KEY  = {
 function WhyCard({ result, styles, COLORS, BIG }) {
   const { t: tr, ind, copyLang } = useLang();
   if (!result) return null;
+  if (isOutside(result)) {
+    return (
+      <View style={styles.whyCard}>
+        <Text style={[styles.whyTitle, { fontSize: BIG.base }]}>{tr('res.outsideWhy')}</Text>
+        <Text style={[styles.whyText, { fontSize: BIG.sm, marginBottom: SPACING.sm }]}>{tr('res.outsideBody')}</Text>
+        <Text style={[styles.whySub, { fontSize: BIG.xs }]}>{tr('res.outsideList')}</Text>
+        {(result.scope?.supported || []).map((c) => (
+          <View key={c.id} style={styles.whyRow}>
+            <View style={[styles.whyDot, { backgroundColor: COLORS.safe }]} />
+            <Text style={[styles.whyText, { fontSize: BIG.sm }]}>{tr('cat.' + c.id) || c.label}</Text>
+          </View>
+        ))}
+        <Text style={[styles.whyText, { fontSize: BIG.xs, marginTop: 4 }]}>{tr('res.channelNote')}</Text>
+      </View>
+    );
+  }
   const kind = ['scam', 'suspicious'].includes(result.prediction) ? result.prediction : 'safe';
   const isScam = kind !== 'safe';
   const dot = (c) => ({ red: COLORS.scam, amber: COLORS.suspicious, green: COLORS.safe }[c]);
@@ -73,6 +92,9 @@ function WhyCard({ result, styles, COLORS, BIG }) {
       <Text style={[styles.whyText, { fontSize: BIG.sm, marginBottom: SPACING.sm }]}>
         {tr(explainKey, { n: result.risk_score ?? result.confidence })}
       </Text>
+      {result.scope?.limited && (
+        <Text style={[styles.whyText, { fontSize: BIG.xs, marginBottom: SPACING.sm }]}>⚠️ {tr('res.limited')}</Text>
+      )}
       <Text style={[styles.whySub, { fontSize: BIG.xs }]}>{tr('res.indicators')}</Text>
       {feats.length > 0
         ? feats.map((label, i) => <Row key={`f${i}`} text={ind(label)} color={isScam ? 'red' : 'green'} />)
@@ -197,6 +219,7 @@ export default function SimpleModeScreen({ navigation }) {
   const scanAnother = () => { setInputText(''); setSender(''); setSenderErr(''); setResult(null); };
   const reportIt = () => goToReport(navigation, { text: inputText.trim(), tab: selectedType, result, sender: selectedType === 'link' ? '' : sender.trim() });
   const flagged = isFlagged(result);
+  const outside = isOutside(result);
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
@@ -284,7 +307,17 @@ export default function SimpleModeScreen({ navigation }) {
                 onLearn={() => goToEducation(navigation, 'types')}
               />
             )}
-            {result && !flagged && (
+            {outside && (
+              <SuspiciousCard
+                outside
+                COLORS={COLORS}
+                fs={BIG}
+                lang={copyLang}
+                onReport={reportIt}
+                onLearn={() => goToEducation(navigation, 'types')}
+              />
+            )}
+            {result && !flagged && !outside && (
               <TouchableOpacity style={styles.reportBtn} onPress={reportIt} activeOpacity={0.85}>
                 <Text style={[styles.reportBtnText, { fontSize: BIG.sm }]}>{tr('simple.wrong')}</Text>
               </TouchableOpacity>
