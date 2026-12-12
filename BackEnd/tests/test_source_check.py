@@ -296,6 +296,16 @@ class TemplateGate(unittest.TestCase):
         self.assertEqual(c["rule"], "A")
         self.assertEqual(adjust_tier("LOW", c), ("HIGH", "raised"))
 
+    def test_panel_watsons_and_landers_messages(self):
+        """The Watsons and Landers messages reported at the proposal defense are cleared only for their own sender."""
+        vit = "Refill your vitamins & supplements! Enjoy 3% OFF on wellness essentials via click & collect. Fast, convenient, and budget friendly."
+        land = "Dear Juan,\nLANDERS super crazy sale starts tomorrow November 25 shope thanks of 50%off and b1g1 deals plus daily Piso sale! Don't miss out!"
+        self.assertTrue(check_source(vit, "Watsons")["clears"])
+        self.assertTrue(check_source(land, "Landers")["clears"])
+        self.assertFalse(check_source(land, "Watsons")["clears"])
+        self.assertFalse(check_source(vit, "Landers")["clears"])
+        self.assertFalse(check_source(vit + " Send your OTP to claim.", "Watsons")["clears"])
+
 
 if __name__ == "__main__":
     unittest.main()
