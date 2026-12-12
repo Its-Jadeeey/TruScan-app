@@ -309,7 +309,8 @@
       "sender_ids": [
         "J&T",
         "JNT",
-        "J&T Express"
+        "J&T Express",
+        "JTExpress"
       ],
       "brand_terms": [
         "jtexpress",
@@ -429,7 +430,8 @@
       "domains": [],
       "sender_ids": [
         "Landers",
-        "Landers Superstore"
+        "Landers Superstore",
+        "LandersPH"
       ],
       "brand_terms": [
         "landers"
