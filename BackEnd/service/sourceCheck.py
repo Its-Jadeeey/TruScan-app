@@ -19,6 +19,8 @@ Decision rules
                                                   Always with a spoofing caution
   C  Brand mentioned but the origin is not that brand (free e-mail, unknown
      domain, shortener, unrelated number)      -> raised one level
+  E  Only a link on an official domain that hosts other people's pages (facebook.com ...) and
+     nothing else in the message               -> a High model score is capped at Medium
   D  Nothing to check                           -> model result unchanged
 """
 import json
@@ -476,6 +478,20 @@ def check_source(text, source=None):
             "Ang mga link ay papunta sa opisyal na domain, pero walang ibinigay na nagpadala para kumpirmahin ang pinagmulan.",
         ))
         result["entity"] = official_links[0]["official"]["name"]
+        # Rule E: the whole input is only a link on an official domain that can host other
+        # people's pages (facebook.com, google.com ...). A bare link gives the model no wording to
+        # judge, so a High model score is capped at Medium. It is never cleared to Low.
+        rest = text or ""
+        for h in sorted(hosts, key=len, reverse=True):
+            rest = re.sub(r"(?:https?://)?(?:www\.)?" + re.escape(h) + r"\S*", " ", rest, flags=re.I)
+        if len(re.sub(r"[^a-z0-9]", "", rest.lower())) <= 10 and not asks_for_sensitive(text):
+            flags.append("bare_official_link")
+            inds.append(_ind(
+                "bare_official_link", "info",
+                "The message is only a link, so there are no words to judge. A link on this platform can lead to anyone's page, so open it only if you trust where it came from.",
+                "Link lang ang mensahe kaya walang mga salitang masusuri. Ang link sa platapormang ito ay maaaring papunta sa pahina ng kahit sino, kaya buksan lang ito kung pinagkakatiwalaan mo ang pinanggalingan.",
+            ))
+            result["rule"] = "E"
     return result
 
 
@@ -506,4 +522,7 @@ def adjust_tier(model_tier, check):
     if rule == "C":
         j = min(i + 1, 2)
         return _ORDER[j], ("none" if j == i else "raised")
+    if rule == "E":
+        j = 1 if model_tier == "HIGH" else i
+        return _ORDER[j], ("none" if j == i else "lowered")
     return model_tier, "none"

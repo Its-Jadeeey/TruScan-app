@@ -280,6 +280,22 @@ class TemplateGate(unittest.TestCase):
         c = check_source("Claim at https://pagibigfundservices.com.xyz/claim", "Pag-IBIG")
         self.assertEqual(c["status"], "spoofed")
 
+    def test_bare_link_on_platform_is_capped_not_cleared(self):
+        """A bare facebook.com link gives the model nothing to judge: High is capped at Medium."""
+        for txt in ("facebook.com", "https://www.facebook.com/", "https://m.facebook.com/somepage"):
+            c = check_source(txt)
+            self.assertEqual(c["rule"], "E", txt)
+            self.assertEqual(adjust_tier("HIGH", c), ("MEDIUM", "lowered"), txt)
+            self.assertEqual(adjust_tier("MEDIUM", c), ("MEDIUM", "none"), txt)
+            self.assertEqual(adjust_tier("LOW", c), ("LOW", "none"), txt)
+        # a link inside a real sentence, a look-alike and a request for secrets are not affected
+        c = check_source("Your account will be closed, verify now at https://facebook.com/verify and enter your password")
+        self.assertNotEqual(c["rule"], "E")
+        self.assertEqual(adjust_tier("HIGH", c), ("HIGH", "none"))
+        c = check_source("facebook-login.verify.com")
+        self.assertEqual(c["rule"], "A")
+        self.assertEqual(adjust_tier("LOW", c), ("HIGH", "raised"))
+
 
 if __name__ == "__main__":
     unittest.main()
