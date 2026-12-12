@@ -39,13 +39,14 @@ PROCESS
 - After the model gives its score, a source check compares the sender and the link domains with a list of verified sources. A verified sender lowers the risk to Low only when the message has no unofficial links and does not ask for an OTP, PIN, password, payment or reply. Otherwise the risk is capped at Medium.
 - The source check cannot detect a spoofed sender. It does not check full e-mail headers, attachments or sender authentication. Its list only covers sources the researchers could confirm and must be updated when organizations change their names or domains.
 - A link on an official domain is not proof of safety when the website lets other people publish pages.
+- The source check cannot verify a personal mobile number, such as that of a delivery rider, a recruiter or a receptionist who texts for a company. Such a number is shown as unverified. This is neutral, not a sign of a scam, and it never lowers the risk level. The message is judged by its content.
 - Reports are not verified automatically. An administrator reviews each report, and verified reports are used to retrain the model offline.
 
 SYSTEM
 - An internet connection is required. Nothing is classified offline.
 - TruScan does not read your SMS inbox, intercept messages or calls, or block anything. It does not handle payments or transfers.
 - The app is an Android APK distributed outside app stores. An iOS version is outside this study.
-- Anything outside the sixteen categories is out of scope and gets no result, such as scams by voice call, malicious apps, QR codes, deepfakes, ordinary promotions and advertising, real-estate offers, and messages that exist only as images or screenshots. Report it from the result screen so future versions can cover it.
+- Anything outside the sixteen categories is out of scope and gets no result, such as scams by voice call, malicious apps, QR codes, deepfakes, ordinary promotions and advertising, and messages that exist only as images or screenshots. Report it from the result screen so future versions can cover it.
 
 USERS AND ADMINISTRATORS
 - A result is a guide, not a guarantee. Verify anything that involves money or personal details through the official app or website.
@@ -104,13 +105,14 @@ PROSESO
 - Pagkatapos ng iskor ng modelo, inihahambing ng source check ang nagpadala at ang mga domain ng link sa listahan ng mga beripikadong pinagmulan. Ibinababa lamang sa Mababa ang panganib ng beripikadong nagpadala kapag walang hindi-opisyal na link ang mensahe at hindi ito humihingi ng OTP, PIN, password, bayad o sagot. Kung hindi, hanggang Katamtaman lamang ang panganib.
 - Hindi natutukoy ng source check ang pekeng nagpadala. Hindi nito sinusuri ang buong e-mail header, attachment o authentication ng nagpadala. Ang listahan nito ay sumasaklaw lamang sa mga pinagmulang napatunayan ng mga mananaliksik at kailangang i-update kapag nagbago ang pangalan o domain ng mga organisasyon.
 - Hindi patunay ng kaligtasan ang link sa opisyal na domain kung pinapayagan ng website ang ibang tao na mag-publish ng pahina.
+- Hindi mapapatunayan ng source check ang personal na numero ng mobile, gaya ng sa rider, recruiter o receptionist na nagte-text para sa isang kumpanya. Ipinapakita itong hindi napatunayan. Neutral ito, hindi senyales ng scam, at hindi nito ibinababa ang antas ng panganib. Ang mensahe ay hinuhusgahan batay sa nilalaman nito.
 - Hindi awtomatikong napapatunayan ang mga ulat. Sinusuri ng tagapamahala ang bawat ulat, at ang mga napatunayang ulat ay ginagamit para sanayin muli ang modelo offline.
 
 SISTEMA
 - Kailangan ng internet connection. Walang sinusuri nang offline.
 - Hindi binabasa ng TruScan ang SMS inbox mo, hindi nito hinaharang ang mga mensahe o tawag, at wala itong ibina-block. Hindi ito humahawak ng bayad o paglilipat ng pera.
 - Ang app ay isang Android APK na ipinamamahagi sa labas ng mga app store. Labas sa pag-aaral na ito ang iOS na bersyon.
-- Labas sa saklaw ang anumang hindi kabilang sa labing-anim na kategorya at walang ibibigay na resulta, tulad ng panloloko sa tawag, mapaminsalang app, QR code, deepfake, karaniwang promosyon at patalastas, alok sa real estate, at mga mensaheng larawan o screenshot lamang. Iulat ito mula sa screen ng resulta para masakop ito ng mga susunod na bersyon.
+- Labas sa saklaw ang anumang hindi kabilang sa labing-anim na kategorya at walang ibibigay na resulta, tulad ng panloloko sa tawag, mapaminsalang app, QR code, deepfake, karaniwang promosyon at patalastas, at mga mensaheng larawan o screenshot lamang. Iulat ito mula sa screen ng resulta para masakop ito ng mga susunod na bersyon.
 
 MGA USER AT TAGAPAMAHALA
 - Gabay ang resulta, hindi garantiya. Patunayan ang anumang may kinalaman sa pera o personal na detalye sa opisyal na app o website.
