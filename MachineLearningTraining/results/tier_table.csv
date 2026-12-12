@@ -1,0 +1,4 @@
+tier,messages,real_scams,legit,share_that_are_scams
+LOW,867,21,846,0.0242
+MEDIUM,39,25,14,0.641
+HIGH,1046,1037,9,0.9914

@@ -1,0 +1,16 @@
+model,fold,accuracy,precision,recall,f1
+Multinomial Naive Bayes,1,0.9514,0.967,0.9447,0.9557
+Multinomial Naive Bayes,2,0.977,0.9771,0.9816,0.9793
+Multinomial Naive Bayes,3,0.941,0.945,0.9493,0.9471
+Multinomial Naive Bayes,4,0.9333,0.9398,0.9398,0.9398
+Multinomial Naive Bayes,5,0.959,0.9673,0.9583,0.9628
+Linear SVM (TruScan),1,0.9744,0.9859,0.9677,0.9767
+Linear SVM (TruScan),2,0.9898,0.9863,0.9954,0.9908
+Linear SVM (TruScan),3,0.9667,0.9595,0.9816,0.9704
+Linear SVM (TruScan),4,0.9692,0.9811,0.963,0.972
+Linear SVM (TruScan),5,0.9846,0.9907,0.9815,0.986
+Random Forest,1,0.9488,0.9713,0.9355,0.9531
+Random Forest,2,0.9668,0.9595,0.9816,0.9704
+Random Forest,3,0.941,0.9292,0.9677,0.9481
+Random Forest,4,0.9359,0.9704,0.912,0.9403
+Random Forest,5,0.9564,0.9585,0.963,0.9607
