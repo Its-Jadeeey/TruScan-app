@@ -268,6 +268,15 @@ const INDICATORS_TL = {
   'Promises easy income': 'Nangangako ng madaling kita',
   'Uses language patterns commonly seen in scam messages': 'Gumagamit ng pananalitang karaniwan sa mga mensaheng panloloko',
   'No suspicious patterns detected': 'Walang natuklasang kahina-hinalang palatandaan',
+  'Contains a suspicious link': 'May kahina-hinalang link',
+  'Offers a government or financial grant': 'Nag-aalok ng grant mula sa gobyerno o pinansyal na tulong',
+  'Offers government or financial assistance': 'Nag-aalok ng tulong mula sa gobyerno o pinansyal na ayuda',
+  'Mentions a beneficiary or claim': 'Binabanggit ang benepisyaryo o pag-claim',
+  'References financial matters': 'Binabanggit ang usaping pinansyal',
+  'Asks you to register or confirm a registration': 'Pinaparehistro ka o pinakukumpirma ang iyong rehistrasyon',
+  'Says you were selected to receive something': 'Nagsasabing napili ka para tumanggap ng bagay',
+  'Asks you to claim something': 'Pinapa-claim sa iyo ang isang bagay',
+  'Mentions a refund': 'Binabanggit ang refund',
 };
 
 export function translate(lang, key, vars) {
@@ -276,8 +285,18 @@ export function translate(lang, key, vars) {
   return s;
 }
 
+// Labels the backend builds from the model's learned words: 'Prefix: "word"'
+const WORD_PREFIX_TL = {
+  'Scam-associated wording': 'Salitang karaniwan sa scam',
+  'Wording common in legitimate messages': 'Salitang karaniwan sa lehitimong mensahe',
+};
+
 export function translateIndicator(lang, label) {
-  return lang === 'tl' ? INDICATORS_TL[label] || label : label;
+  if (lang !== 'tl') return label;
+  if (INDICATORS_TL[label]) return INDICATORS_TL[label];
+  const m = /^([^:]+): (".*")$/.exec(label);
+  if (m && WORD_PREFIX_TL[m[1]]) return `${WORD_PREFIX_TL[m[1]]}: ${m[2]}`;
+  return label;
 }
 
 // 'en' | 'tl'  (Settings > Language)
