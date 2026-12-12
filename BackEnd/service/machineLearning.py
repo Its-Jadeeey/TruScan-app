@@ -5,6 +5,11 @@ import nltk
 from nltk.corpus import stopwords
 from nltk.stem import PorterStemmer
 
+try:
+    from service import explain
+except ImportError:      # run from inside service/
+    import explain
+
 nltk.download('stopwords', quiet=True)
 
 stemmer = PorterStemmer()
@@ -106,7 +111,8 @@ def predict(text: str) -> dict | None:
 
     # Explain anything that is not clearly safe
     is_clearly_safe = scam_probability < LOW_RISK_THRESHOLD
-    indicators = extract_indicators(features, vectorizer, is_clearly_safe)
+    sign = explain.scam_sign(model, class_names, SAFE_LABELS)
+    indicators = extract_indicators(features, vectorizer, is_clearly_safe, model=model, sign=sign)
 
     return {
         "prediction": prediction,
@@ -149,7 +155,18 @@ _KEYWORD_LABELS = {
     "guarantee":      "Promises guaranteed returns",
     "job":            "References a job or income opportunity",
     "income":         "Promises easy income",
+    "grant":          "Offers a government or financial grant",
+    "assistance":     "Offers government or financial assistance",
+    "beneficiary":    "Mentions a beneficiary or claim",
+    "financial":      "References financial matters",
+    "registration":   "Asks you to register or confirm a registration",
+    "selected":       "Says you were selected to receive something",
+    "claim":          "Asks you to claim something",
+    "refund":         "Mentions a refund",
 }
+
+# Tokens the preprocessing step inserts in place of numbers and phone numbers; they say nothing by themselves.
+_PLACEHOLDERS = {"num", "phone"}
 
 _STEMMED_LABELS = {stemmer.stem(k): v for k, v in _KEYWORD_LABELS.items()}
 
@@ -161,7 +178,65 @@ def _label_for(term: str) -> str:
     return _STEMMED_LABELS.get(term, _GENERIC_FALLBACK)
 
 
-def extract_indicators(features, vectorizer, is_safe: bool) -> dict:
+_SAFE_WORD_LABEL = "Wording common in legitimate messages"
+
+
+def _lookup(term):
+    """Label for a term; for a two-word term, the label of either word."""
+    if term in _STEMMED_LABELS:
+        return _STEMMED_LABELS[term]
+    for tok in term.split():
+        if tok in _STEMMED_LABELS:
+            return _STEMMED_LABELS[tok]
+    return None
+
+
+def _labels_from_terms(terms, limit=5, extra_words=2):
+    """Friendly labels for the terms that have one; then up to `extra_words` of the strongest
+    unlabelled terms are shown as the word itself, so a learned scam word is never hidden.
+    Number and phone placeholders are skipped."""
+    out, unlabelled = [], []
+    for t in terms:
+        lab = _lookup(t)
+        if lab:
+            if lab not in out:
+                out.append(lab)
+        elif not all(tok in _PLACEHOLDERS for tok in t.split()):
+            unlabelled.append(t)
+    for t in unlabelled[:extra_words]:
+        out.append(f'Scam-associated wording: "{t}"')
+    return out[:limit]
+
+
+def extract_indicators(features, vectorizer, is_safe: bool, model=None, sign=None) -> dict:
+    """
+    Explain the prediction with the model's own learned weights.
+
+    For the Linear SVM, f(x) = sum(w_i * x_i) + b, so each term in the message adds w_i * x_i toward
+    scam or toward not scam. The terms with the largest parts toward the shown result are listed,
+    mapped to friendly labels where a label exists. If the weights cannot be read (a different
+    model type), the earlier TF-IDF ranking is used so the app never fails to explain a result.
+    """
+    try:
+        if model is not None and sign is not None and hasattr(model, "coef_"):
+            contribs = explain.term_contributions(features, model, vectorizer, sign)
+            if is_safe:
+                safe_terms = explain.top_terms(contribs, toward_scam=False, n=5)
+                words = [t for t, _ in safe_terms]
+                feats = [_SAFE_FALLBACK] if not words else [_SAFE_FALLBACK] + [f"{_SAFE_WORD_LABEL}: \"{w}\"" for w in words[:3]]
+                return {"keywords": words, "top_features": feats,
+                        "weights": [{"term": t, "part": round(c, 3)} for t, c in safe_terms]}
+            scam_terms = explain.top_terms(contribs, toward_scam=True, n=10)
+            terms = [t for t, _ in scam_terms]
+            labels = _labels_from_terms(terms) or [_GENERIC_FALLBACK]
+            return {"keywords": terms, "top_features": labels,
+                    "weights": [{"term": t, "part": round(c, 3)} for t, c in scam_terms]}
+    except Exception as e:                      # explanation must never break a scan
+        print(f"Weight-based explanation unavailable, using TF-IDF ranking: {e}")
+    return _extract_indicators_tfidf(features, vectorizer, is_safe)
+
+
+def _extract_indicators_tfidf(features, vectorizer, is_safe: bool) -> dict:
     """
     Explain the prediction by surfacing the top TF-IDF terms this specific
     input scored highest on, mapped to friendly labels (see note above).

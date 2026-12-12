@@ -27,7 +27,8 @@ SCOPE_CATEGORIES = {
                     "DFA", "NBI", "PNP", "COMELEC"],
         "cues": r"(\.gov\.ph|\b(ayuda|4ps|barangay|philsys|national id|tin\b|tax refund|passport|clearance|pension|"
                 r"contribution|government|dswd|senior citizen|subsidy|benefit claim|mmda|traffic|violation|fines?|penalty|"
-                r"no-?touch|no-?contact|apprehension|cash assistance|educational assistance|allowance|gov-\w+|phgov)\b)",
+                r"no-?touch|no-?contact|apprehension|cash assistance|educational assistance|financial assistance|assistance (?:program|grant|fund)|"
+                r"beneficiar\w+|national (?:financial|household|benefit|identification)|allowance|gov-\w+|phgov)\b)",
     },
     "delivery": {
         "label": "Courier & Delivery Scam",
