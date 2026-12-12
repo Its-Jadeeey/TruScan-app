@@ -501,7 +501,9 @@
       "name": "Philippine government (.gov.ph)",
       "category": "government",
       "domains": [
-        "gov.ph"
+        "gov.ph",
+        "pagibigfundservices.com",
+        "psaserbilis.com.ph"
       ],
       "sender_ids": [
         "SSS",

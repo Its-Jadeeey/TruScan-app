@@ -64,10 +64,10 @@ class SourceCheck(unittest.TestCase):
             self.assertEqual(adjust_tier("LOW", c)[0], "HIGH", t)
 
     def test_leet_lookalike(self):
-        self.assertEqual(self.st("go to g0cash-login.com")["status"], "spoofed")
+        self.assertEqual(check_source("go to g0cash-login.com")["status"], "spoofed")
 
     def test_punycode(self):
-        self.assertEqual(self.st("visit https://xn--gcsh-abc.com")["status"], "spoofed")
+        self.assertEqual(check_source("visit https://xn--gcsh-abc.com")["status"], "spoofed")
 
     def test_free_mail_claims_brand(self):
         c = self.st("BDO notice: verify your account", "bdo.support@gmail.com")
@@ -77,7 +77,7 @@ class SourceCheck(unittest.TestCase):
         self.assertEqual(adjust_tier("MEDIUM", c)[0], "HIGH")
 
     def test_shortener(self):
-        c = self.st("Your parcel is held, pay at bit.ly/xyz")
+        c = check_source("Your parcel is held, pay at bit.ly/xyz")
         self.assertIn("shortened_link", c["flags"])
         self.assertEqual(adjust_tier("LOW", c)[0], "MEDIUM")
 
@@ -86,10 +86,10 @@ class SourceCheck(unittest.TestCase):
         self.assertEqual(c["status"], "verified")
 
     def test_gov_lookalike(self):
-        self.assertEqual(self.st("pay at gov-ph-fines.top")["status"], "spoofed")
+        self.assertEqual(check_source("pay at gov-ph-fines.top")["status"], "spoofed")
 
     def test_no_source_no_links(self):
-        c = self.st("Lunch tayo mamaya?")
+        c = check_source("Lunch tayo mamaya?")
         self.assertEqual(c["rule"], "D")
         self.assertEqual(adjust_tier("MEDIUM", c), ("MEDIUM", "none"))
 
@@ -267,6 +267,18 @@ class TemplateGate(unittest.TestCase):
     def test_entity_without_reference_messages_is_never_cleared(self):
         c = check_source("Your statement is ready.", "BPI")
         self.assertFalse(c.get("clears"))
+
+    def test_government_services_on_com_domains(self):
+        """Some real agencies use non-.gov.ph domains (Virtual Pag-IBIG, PSA Serbilis)."""
+        c = check_source("Track your loan at https://www.pagibigfundservices.com/virtualpagibig", "Pag-IBIG")
+        self.assertEqual(c["status"], "verified")
+        c = check_source("Request your PSA certificate at https://psaserbilis.com.ph")
+        self.assertEqual(c["status"], "verified_link")
+        # look-alikes of the same names are still caught
+        c = check_source("Claim your refund at https://pagibigfund-services.com/claim", "Pag-IBIG")
+        self.assertEqual(c["status"], "spoofed")
+        c = check_source("Claim at https://pagibigfundservices.com.xyz/claim", "Pag-IBIG")
+        self.assertEqual(c["status"], "spoofed")
 
 
 if __name__ == "__main__":
