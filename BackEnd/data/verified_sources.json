@@ -58,7 +58,10 @@
       ],
       "sender_ids": [
         "BDO",
-        "BDO Unibank"
+        "BDO Unibank",
+        "BDO Alert",
+        "BDO Deals",
+        "BDO OTP"
       ],
       "brand_terms": [
         "bdo"
@@ -179,7 +182,8 @@
       "name": "RCBC",
       "category": "bank",
       "domains": [
-        "rcbc.com"
+        "rcbc.com",
+        "rcbccredit.com"
       ],
       "sender_ids": [
         "RCBC"
@@ -238,7 +242,8 @@
       "name": "Smart",
       "category": "telco",
       "domains": [
-        "smart.com.ph"
+        "smart.com.ph",
+        "tntph.com"
       ],
       "sender_ids": [
         "Smart",
@@ -510,7 +515,8 @@
       "domains": [
         "gov.ph",
         "pagibigfundservices.com",
-        "psaserbilis.com.ph"
+        "psaserbilis.com.ph",
+        "pagcor.ph"
       ],
       "sender_ids": [
         "SSS",
@@ -567,7 +573,8 @@
         "OSG",
         "COA",
         "CSC",
-        "TIEZA"
+        "TIEZA",
+        "PAGCOR"
       ],
       "brand_terms": [
         "sss",
@@ -1418,6 +1425,326 @@
         "concentrix"
       ],
       "review": true
+    },
+    {
+      "id": "dbp",
+      "name": "Development Bank of the Philippines",
+      "category": "bank",
+      "domains": [
+        "dbp.ph"
+      ],
+      "sender_ids": [
+        "DBP"
+      ],
+      "brand_terms": [
+        "dbp"
+      ],
+      "brand_substrings": []
+    },
+    {
+      "id": "eastwest",
+      "name": "EastWest Bank",
+      "category": "bank",
+      "domains": [
+        "eastwestbanker.com"
+      ],
+      "sender_ids": [
+        "EastWest",
+        "EastWest Bank"
+      ],
+      "brand_terms": [
+        "eastwest",
+        "eastwestbanker"
+      ],
+      "brand_substrings": []
+    },
+    {
+      "id": "aub",
+      "name": "Asia United Bank",
+      "category": "bank",
+      "domains": [
+        "aub.com.ph"
+      ],
+      "sender_ids": [
+        "AUB"
+      ],
+      "brand_terms": [
+        "aub"
+      ],
+      "brand_substrings": []
+    },
+    {
+      "id": "citibank",
+      "name": "Citibank",
+      "category": "bank",
+      "domains": [
+        "citigroup.com"
+      ],
+      "sender_ids": [
+        "Citibank",
+        "Citi"
+      ],
+      "brand_terms": [
+        "citibank"
+      ],
+      "brand_substrings": []
+    },
+    {
+      "id": "hsbc",
+      "name": "HSBC Philippines",
+      "category": "bank",
+      "domains": [
+        "hsbc.com.ph"
+      ],
+      "sender_ids": [
+        "HSBC"
+      ],
+      "brand_terms": [
+        "hsbc"
+      ],
+      "brand_substrings": [
+        "hsbc"
+      ]
+    },
+    {
+      "id": "bankcom",
+      "name": "Bank of Commerce",
+      "category": "bank",
+      "domains": [
+        "bankcom.com.ph"
+      ],
+      "sender_ids": [
+        "BankCom",
+        "Bank of Commerce"
+      ],
+      "brand_terms": [
+        "bankcom"
+      ],
+      "brand_substrings": [
+        "bankcom"
+      ]
+    },
+    {
+      "id": "foundit",
+      "name": "foundit",
+      "category": "job board",
+      "domains": [
+        "foundit.com.ph"
+      ],
+      "sender_ids": [
+        "foundit"
+      ],
+      "brand_terms": [
+        "foundit"
+      ],
+      "brand_substrings": [],
+      "mention_terms": [
+        "foundit"
+      ],
+      "review": true,
+      "hosts_user_content": true
+    },
+    {
+      "id": "glassdoor",
+      "name": "Glassdoor",
+      "category": "job board",
+      "domains": [
+        "glassdoor.com"
+      ],
+      "sender_ids": [
+        "Glassdoor"
+      ],
+      "brand_terms": [
+        "glassdoor"
+      ],
+      "brand_substrings": [
+        "glassdoor"
+      ],
+      "mention_terms": [
+        "glassdoor"
+      ],
+      "review": true,
+      "hosts_user_content": true
+    },
+    {
+      "id": "freelancer",
+      "name": "Freelancer.com",
+      "category": "job board",
+      "domains": [
+        "freelancer.com"
+      ],
+      "sender_ids": [
+        "Freelancer.com"
+      ],
+      "brand_terms": [],
+      "brand_substrings": [],
+      "review": true,
+      "hosts_user_content": true
+    },
+    {
+      "id": "fiverr",
+      "name": "Fiverr",
+      "category": "job board",
+      "domains": [
+        "fiverr.com"
+      ],
+      "sender_ids": [
+        "Fiverr"
+      ],
+      "brand_terms": [
+        "fiverr"
+      ],
+      "brand_substrings": [
+        "fiverr"
+      ],
+      "mention_terms": [
+        "fiverr"
+      ],
+      "review": true,
+      "hosts_user_content": true
+    },
+    {
+      "id": "upwork",
+      "name": "Upwork",
+      "category": "job board",
+      "domains": [
+        "upwork.com"
+      ],
+      "sender_ids": [
+        "Upwork"
+      ],
+      "brand_terms": [
+        "upwork"
+      ],
+      "brand_substrings": [
+        "upwork"
+      ],
+      "mention_terms": [
+        "upwork"
+      ],
+      "review": true,
+      "hosts_user_content": true
+    },
+    {
+      "id": "jobquest",
+      "name": "JobQuest",
+      "category": "job board",
+      "domains": [
+        "jobquest.ph"
+      ],
+      "sender_ids": [
+        "JobQuest"
+      ],
+      "brand_terms": [
+        "jobquest"
+      ],
+      "brand_substrings": [],
+      "mention_terms": [
+        "jobquest"
+      ],
+      "review": true,
+      "hosts_user_content": true
+    },
+    {
+      "id": "bossjob",
+      "name": "Bossjob",
+      "category": "job board",
+      "domains": [
+        "bossjob.ph"
+      ],
+      "sender_ids": [
+        "Bossjob"
+      ],
+      "brand_terms": [
+        "bossjob"
+      ],
+      "brand_substrings": [],
+      "mention_terms": [
+        "bossjob"
+      ],
+      "review": true,
+      "hosts_user_content": true
+    },
+    {
+      "id": "workabroad",
+      "name": "WorkAbroad.ph",
+      "category": "job board",
+      "domains": [
+        "workabroad.ph"
+      ],
+      "sender_ids": [
+        "WorkAbroad.ph"
+      ],
+      "brand_terms": [
+        "workabroad"
+      ],
+      "brand_substrings": [
+        "workabroad"
+      ],
+      "mention_terms": [
+        "workabroad"
+      ],
+      "review": true,
+      "hosts_user_content": true
+    },
+    {
+      "id": "onlinejobs",
+      "name": "OnlineJobs.ph",
+      "category": "job board",
+      "domains": [
+        "onlinejobs.ph"
+      ],
+      "sender_ids": [
+        "OnlineJobs.ph"
+      ],
+      "brand_terms": [
+        "onlinejobs"
+      ],
+      "brand_substrings": [
+        "onlinejobs"
+      ],
+      "mention_terms": [
+        "onlinejobs"
+      ],
+      "review": true,
+      "hosts_user_content": true
+    },
+    {
+      "id": "linkedin",
+      "name": "LinkedIn",
+      "category": "job board",
+      "domains": [
+        "linkedin.com"
+      ],
+      "sender_ids": [
+        "LinkedIn"
+      ],
+      "brand_terms": [
+        "linkedin"
+      ],
+      "brand_substrings": [
+        "linkedin"
+      ],
+      "mention_terms": [
+        "linkedin"
+      ],
+      "review": true,
+      "hosts_user_content": true
+    },
+    {
+      "id": "indeed",
+      "name": "Indeed",
+      "category": "job board",
+      "domains": [
+        "indeed.com"
+      ],
+      "sender_ids": [
+        "Indeed"
+      ],
+      "brand_terms": [],
+      "brand_substrings": [],
+      "review": true,
+      "hosts_user_content": true
     }
   ]
 }
