@@ -153,6 +153,7 @@ select.input option { color: #14213f; background: #fff; }
 .check-result.likely-scam .verdict { color: var(--bad); }
 .check-result.suspicious .verdict { color: var(--warn); }
 .check-result.likely-safe .verdict { color: var(--good); }
+.check-result.out-of-scope .verdict { color: var(--muted, #9aa4c7); }
 .check-result ul { margin: 8px 0 0; padding-left: 18px; color: var(--text-muted); font-size: 0.78rem; }
 .check-expl { margin: 4px 0 0; font-size: 0.8rem; color: var(--text-muted); }
 .check-source { margin-top: 8px; }

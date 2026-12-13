@@ -304,11 +304,14 @@ export async function runMlCheck(text, sender = "") {
   }
 }
 
-const TIER_VERDICT = { high: "Likely scam", medium: "Suspicious", low: "Likely safe" };
+const TIER_VERDICT = { high: "Likely scam", medium: "Suspicious", low: "Likely safe", scope: "Outside scope" };
 
 export function normalizeMl(data) {
   const lvl = String(data.risk_level || "").toUpperCase();
+  // A message outside the 16 scam categories gets no verdict. It is NOT "safe".
+  const outOfScope = data.prediction === "out_of_scope" || lvl === "UNASSESSED";
   let tier = lvl === "HIGH" ? "high" : lvl === "MEDIUM" ? "medium" : lvl ? "low" : null;
+  if (outOfScope) tier = "scope";
   if (!tier) tier = data.prediction === "scam" ? "high" : data.prediction === "suspicious" ? "medium" : "low";
 
   const conf = Number.isFinite(data.confidence) ? data.confidence : 0;

@@ -510,7 +510,10 @@ function renderSourceCheck(res) {
 }
 
 function renderCheckResult(res, { compact = false } = {}) {
-  const cls = { high: "likely-scam", medium: "suspicious", low: "likely-safe" }[res.tier];
+  const cls = { high: "likely-scam", medium: "suspicious", low: "likely-safe", scope: "out-of-scope" }[res.tier];
+  const headline = res.tier === "scope"
+    ? `${escapeHtml(t(res.verdict))} · no verdict (not a sign of safe or scam)`
+    : `${escapeHtml(t(res.verdict))} · ${Math.round(res.score)}% scam risk`;
   const reasons = (res.reasons || []).map((r) => `<li>${escapeHtml(r)}</li>`).join("");
   const sourceNote =
     res.source === "ml"
@@ -518,7 +521,7 @@ function renderCheckResult(res, { compact = false } = {}) {
       : `<span class="warn-note">Backend unreachable (${escapeHtml(res.error || "offline")}) — showing offline keyword check, not the trained model.</span>`;
   return `
     <div class="check-result ${cls}">
-      <div class="verdict">${escapeHtml(t(res.verdict))} · ${Math.round(res.score)}% scam risk</div>
+      <div class="verdict">${headline}</div>
       ${!compact && res.explanation ? `<p class="check-expl">${escapeHtml(res.explanation)}</p>` : ""}
       <ul>${reasons}</ul>
       ${renderSourceCheck(res)}
