@@ -1355,6 +1355,28 @@
         "concentrix"
       ],
       "review": true
+    },
+     {
+      "id": "unionbank",
+      "name": "UnionBank / UnionDigital Bank",
+      "category": "bank",
+      "domains": [
+        "unionbankph.com",
+        "uniondigitalbank.io"
+      ],
+      "sender_ids": [
+        "UnionBank",
+        "UDBank",
+        "UnionDigital"
+      ],
+      "brand_terms": [
+        "unionbank",
+        "uniondigital"
+      ],
+      "brand_substrings": [
+        "unionbank",
+        "uniondigital"
+      ]
     }
   ]
 }
