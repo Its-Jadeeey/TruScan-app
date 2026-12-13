@@ -117,19 +117,24 @@
     },
     {
       "id": "unionbank",
-      "name": "UnionBank",
+      "name": "UnionBank / UnionDigital Bank",
       "category": "bank",
       "domains": [
-        "unionbankph.com"
+        "unionbankph.com",
+        "uniondigitalbank.io"
       ],
       "sender_ids": [
-        "UnionBank"
+        "UnionBank",
+        "UDBank",
+        "UnionDigital"
       ],
       "brand_terms": [
-        "unionbank"
+        "unionbank",
+        "uniondigital"
       ],
       "brand_substrings": [
-        "unionbank"
+        "unionbank",
+        "uniondigital"
       ]
     },
     {
@@ -505,7 +510,6 @@
       "domains": [
         "gov.ph",
         "pagibigfundservices.com",
-        "PAGIBIGFUND",
         "psaserbilis.com.ph"
       ],
       "sender_ids": [
@@ -521,7 +525,49 @@
         "BSP",
         "DSWD",
         "GSIS",
-        "DepEd"
+        "DepEd",
+        "DICT",
+        "NTC",
+        "COMELEC",
+        "DOH",
+        "DOLE",
+        "DTI",
+        "SEC",
+        "TESDA",
+        "CHED",
+        "DOTr",
+        "LTFRB",
+        "MMDA",
+        "PNP",
+        "NDRRMC",
+        "PAGASA",
+        "OWWA",
+        "DMW",
+        "PhilSys",
+        "eGov",
+        "eGovPH",
+        "PCSO",
+        "DILG",
+        "DA",
+        "DENR",
+        "PRC",
+        "BI",
+        "BOC",
+        "BFP",
+        "SIM Registration",
+        "Pag-IBIG Fund",
+        "DOF",
+        "DPWH",
+        "DOST",
+        "DOE",
+        "DOJ",
+        "DND",
+        "DHSUD",
+        "NHA",
+        "OSG",
+        "COA",
+        "CSC",
+        "TIEZA"
       ],
       "brand_terms": [
         "sss",
@@ -536,7 +582,15 @@
         "bsp",
         "dswd",
         "gsis",
-        "deped"
+        "deped",
+        "comelec",
+        "philsys",
+        "pagasa",
+        "ndrrmc",
+        "tesda",
+        "ltfrb",
+        "mmda",
+        "egovph"
       ],
       "brand_substrings": [
         "philhealth",
@@ -556,7 +610,15 @@
         "bsp",
         "dswd",
         "gsis",
-        "deped"
+        "deped",
+        "comelec",
+        "philsys",
+        "pagasa",
+        "ndrrmc",
+        "tesda",
+        "ltfrb",
+        "mmda",
+        "egovph"
       ]
     },
     {
@@ -1356,28 +1418,6 @@
         "concentrix"
       ],
       "review": true
-    },
-     {
-      "id": "unionbank",
-      "name": "UnionBank / UnionDigital Bank",
-      "category": "bank",
-      "domains": [
-        "unionbankph.com",
-        "uniondigitalbank.io"
-      ],
-      "sender_ids": [
-        "UnionBank",
-        "UDBank",
-        "UnionDigital"
-      ],
-      "brand_terms": [
-        "unionbank",
-        "uniondigital"
-      ],
-      "brand_substrings": [
-        "unionbank",
-        "uniondigital"
-      ]
     }
   ]
 }
