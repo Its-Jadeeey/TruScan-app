@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import {
-  View, Text, TextInput, TouchableOpacity, ScrollView,
+  View, Text, TextInput, TouchableOpacity, ScrollView, RefreshControl,
   StyleSheet, Modal, FlatList, Animated, ActivityIndicator, Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -129,6 +129,18 @@ export default function ReportScreen({ navigation, route }) {
     setErrors({});
   };
   useFocusEffect(useCallback(() => () => resetForm(), []));
+  const [refreshing, setRefreshing] = useState(false);
+  /*refresh-patch*/
+  const onRefresh = () => {
+    resetForm();
+    setRefreshing(true);
+    setTimeout(() => setRefreshing(false), 600);
+  };
+  // Changing the report type clears what was typed for the previous type
+  const changeType = (k) => {
+    if (k !== type) { setText(''); setSender(''); setRemark(''); setErrors({}); }
+    setType(k);
+  };
   // Pre-fill from a scan result (sent by the Scan / Simple Mode screens)
   useEffect(() => {
     const p = route?.params?.prefill;
@@ -185,6 +197,7 @@ export default function ReportScreen({ navigation, route }) {
       {/* Header */}
       <ScreenHeader title={tr('rep.header')} navigation={navigation} COLORS={COLORS} fontSize={fontSize} />
       <ScrollView
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.muted} colors={[COLORS.muted]} />}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -202,7 +215,7 @@ export default function ReportScreen({ navigation, route }) {
           placeholder={tr('rep.typePh')}
           value={type}
           options={typeOptions}
-          onSelect={setType}
+          onSelect={changeType}
           fontSize={fontSize}
           COLORS={COLORS}
           styles={styles}

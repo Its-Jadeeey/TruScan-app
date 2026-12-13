@@ -2,7 +2,7 @@
 // Re-themes to light or dark based on Light Mode.
 import React, { useState, useEffect } from 'react';
 import {
-  View, Text, ScrollView, StyleSheet, TouchableOpacity,
+  View, Text, ScrollView, StyleSheet, TouchableOpacity, RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import ScreenHeader from '../Components/ScreenHeader';
@@ -52,6 +52,13 @@ export default function DashboardScreen({ navigation, route }) {
   const styles = makeStyles(COLORS);
   const [activeTab, setActiveTab] = useState('learn');
   const [expanded, setExpanded]   = useState(null);
+  const [refreshing, setRefreshing] = useState(false);
+  /*refresh-patch*/
+  const onRefresh = () => {
+    setExpanded(null);
+    setRefreshing(true);
+    setTimeout(() => setRefreshing(false), 600);
+  };
   // Opened from a scan result: jump to the requested tab
   useEffect(() => {
     const tab = route?.params?.tab;
@@ -69,7 +76,7 @@ export default function DashboardScreen({ navigation, route }) {
     <SafeAreaView style={styles.safe} edges={['top']}>
       {/* Header */}
       <ScreenHeader title={tr('edu.header')} navigation={navigation} COLORS={COLORS} fontSize={fontSize} />
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.muted} colors={[COLORS.muted]} />} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {/* Segmented tabs */}
         <View style={styles.tabRow}>
           {TAB_KEYS.map(k => {

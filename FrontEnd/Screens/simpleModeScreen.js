@@ -3,7 +3,7 @@
 // purple theme. Rendered as the "Home" tab whenever Simple Mode is on.
 import React, { useState, useMemo, useEffect } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, ScrollView,
+  View, Text, TextInput, TouchableOpacity, ScrollView, RefreshControl,
   StyleSheet, ActivityIndicator, Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -135,6 +135,7 @@ export default function SimpleModeScreen({ navigation }) {
   const [slow, setSlow]                 = useState(false);
   const [result, setResult]             = useState(null);
   const [loading, setLoading]           = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   // Theme: follows Light Mode even while Simple Mode is on
   const { lightMode, scanAlerts, autoScanPasteboard } = useApp();
   const { t: tr, copyLang } = useLang();
@@ -143,9 +144,16 @@ export default function SimpleModeScreen({ navigation }) {
   const styles        = useMemo(() => makeStyles(SIMPLE_COLORS), [lightMode]);
   const BIG = { xs: 15, sm: 18, base: 20, md: 23, lg: 28, xl: 34, xxl: 40 };
   const selectType = (type) => {
+    if (type !== selectedType) { setInputText(''); setSender(''); }
     setSelectedType(type);
     setSenderErr('');
     setResult(null);
+  };
+  /*refresh-patch*/
+  const onRefresh = () => {
+    setInputText(''); setSender(''); setSenderErr(''); setResult(null);
+    setRefreshing(true);
+    setTimeout(() => setRefreshing(false), 600);
   };
   // Free Render servers sleep: tell the user why a scan is taking long.
   useEffect(() => {
@@ -222,7 +230,7 @@ export default function SimpleModeScreen({ navigation }) {
   const outside = isOutside(result);
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.muted} colors={[COLORS.muted]} />} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <PasteboardBanner
           suggestion={suggestion} COLORS={COLORS} fs={BIG} lang={copyLang}
           onScan={scanSuggestion} onDismiss={dismiss}

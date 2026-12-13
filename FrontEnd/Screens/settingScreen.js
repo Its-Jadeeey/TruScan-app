@@ -7,7 +7,7 @@
 import React, { useState } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity,
-  Switch, StyleSheet, Modal, FlatList,
+  Switch, StyleSheet, Modal, FlatList, RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import ScreenHeader from '../Components/ScreenHeader';
@@ -164,6 +164,13 @@ export default function SettingsScreen({ navigation }) {
   const [showTerms, setShowTerms]       = useState(false);
   const [showAbout, setShowAbout]       = useState(false);
   const [showLimits, setShowLimits]     = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  /*refresh-patch*/
+  const onRefresh = () => {
+    setShowLanguage(false); setShowHelp(false); setShowPrivacy(false); setShowTerms(false); setShowAbout(false); setShowLimits(false);
+    setRefreshing(true);
+    setTimeout(() => setRefreshing(false), 600);
+  };
 
   const currentLangLabel = LANGUAGES.find(l => l.code === language)?.label || 'English';
 
@@ -172,7 +179,7 @@ export default function SettingsScreen({ navigation }) {
       {/* Header */}
       <ScreenHeader title={tr('set.header')} navigation={navigation} COLORS={COLORS} fontSize={fontSize} />
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.muted} colors={[COLORS.muted]} />} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
 
         {/* ── APP PREFERENCES ── */}
         <Text style={[styles.sectionHeader, { fontSize: fontSize.xs }]}>{tr('set.prefs')}</Text>

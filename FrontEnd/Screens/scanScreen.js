@@ -3,7 +3,7 @@
 // Re-themes to light or dark based on Light Mode.
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, ScrollView,
+  View, Text, TextInput, TouchableOpacity, ScrollView, RefreshControl,
   StyleSheet, ActivityIndicator, Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -201,6 +201,13 @@ export default function ScanScreen({ navigation }) {
   const [result, setResult]         = useState(null);
   const [loading, setLoading]       = useState(false);
   const scrollRef = useRef(null);
+  const [refreshing, setRefreshing] = useState(false);
+  /*refresh-patch*/
+  const onRefresh = () => {
+    setInputText(''); setSender(''); setSenderErr(''); setResult(null);
+    setRefreshing(true);
+    setTimeout(() => setRefreshing(false), 600);
+  };
   const { suggestion, dismiss, accept } = usePasteboardSuggestion(autoScanPasteboard, inputText);
 
   // text/tab default to what is on screen; the pasteboard banner passes its own.
@@ -271,6 +278,7 @@ export default function ScanScreen({ navigation }) {
   const flagged = isFlagged(result);
   const outside = isOutside(result);
   const changeTab = (key) => {
+    if (key !== activeTab) { setInputText(''); setSender(''); }
     setActiveTab(key);
     setResult(null);
     setSenderErr('');
@@ -285,6 +293,7 @@ export default function ScanScreen({ navigation }) {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView
         ref={scrollRef}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.muted} colors={[COLORS.muted]} />}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
