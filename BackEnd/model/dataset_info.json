@@ -1,11 +1,11 @@
 {
-    "dataset_size": 1952,
-    "train_samples": 1366,
-    "test_samples": 586,
+    "dataset_size": 3805,
+    "train_samples": 2663,
+    "test_samples": 1142,
     "test_fraction": 0.3,
     "class_counts": {
-        "scam": 1083,
-        "not scam": 869
+        "not scam": 1957,
+        "scam": 1848
     },
-    "trained_at": "2026-12-09T21:05:16.197658+00:00"
+    "trained_at": "2026-12-13T13:01:52.318309+00:00"
 }
